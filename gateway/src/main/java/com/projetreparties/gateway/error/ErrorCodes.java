@@ -15,6 +15,9 @@ public final class ErrorCodes {
     }
 
     public static ApiException auth(String code, String message) {
+        if (VALIDATION_ERROR.equals(code)) {
+            return new ApiException(400, code, messageOrDefault(message, "Données invalides"));
+        }
         if (INVALID_CREDENTIALS.equals(code)) {
             return new ApiException(401, code, messageOrDefault(message, "Email ou mot de passe incorrect"));
         }
@@ -31,6 +34,9 @@ public final class ErrorCodes {
     }
 
     public static ApiException model(String code, String message) {
+        if (VALIDATION_ERROR.equals(code)) {
+            return new ApiException(400, code, messageOrDefault(message, "Données invalides"));
+        }
         if (FORBIDDEN.equals(code)) {
             return new ApiException(403, code, messageOrDefault(message, "Accès refusé à ce chat"));
         }

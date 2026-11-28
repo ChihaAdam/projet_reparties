@@ -11,10 +11,9 @@ import javax.ws.rs.ext.Provider;
 public class WebApplicationExceptionMapper implements ExceptionMapper<WebApplicationException> {
     @Override
     public Response toResponse(WebApplicationException exception) {
-        int status = exception.getResponse().getStatus();
-        boolean clientError = status >= 400 && status < 500;
-        String code = clientError ? ErrorCodes.VALIDATION_ERROR : ErrorCodes.INTERNAL_ERROR;
-        String message = clientError ? "Requête invalide" : "Erreur interne";
+        int status = exception.getResponse().getStatus() == 400 ? 400 : 500;
+        String code = status == 400 ? ErrorCodes.VALIDATION_ERROR : ErrorCodes.INTERNAL_ERROR;
+        String message = status == 400 ? "Requête invalide" : "Erreur interne";
         return Response.status(status)
                 .type(ApiExceptionMapper.JSON_UTF8)
                 .entity(new ErrorResponse(code, message))
