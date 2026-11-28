@@ -34,6 +34,8 @@ def main() -> None:
         sys.argv[0],
         "-ORBendPoint",
         f"giop:tcp:{config.corba_host}:{config.corba_port}",
+        "-ORBnativeCharCodeSet",
+        "UTF-8",
     ]
     orb = CORBA.ORB_init(orb_arguments, CORBA.ORB_ID)
     poa = orb.resolve_initial_references("omniINSPOA")

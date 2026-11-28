@@ -16,6 +16,7 @@ import org.omg.CORBA.ORB;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -97,7 +98,10 @@ public final class CorbaModelClient implements ModelClient {
                 if (result == null) {
                     try {
                         if (orb == null) {
-                            orb = ORB.init(new String[0], null);
+                            Properties props = new Properties();
+                            props.put("com.sun.CORBA.codeset.charsets", "0x05010001,0x00010109");
+                            props.put("com.sun.CORBA.codeset.wcharsets", "0x00010109,0x05010001");
+                            orb = ORB.init(new String[0], props);
                         }
                         org.omg.CORBA.Object reference = orb.string_to_object(corbaloc);
                         result = ChatServiceHelper.narrow(reference);
