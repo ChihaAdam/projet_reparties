@@ -22,6 +22,8 @@ type ErrorPayload = {
 const fallbackMessages: Record<string, string> = {
   VALIDATION_ERROR: 'Vérifiez les champs saisis',
   INVALID_CREDENTIALS: 'Email ou mot de passe incorrect',
+  INVALID_TOKEN: 'Token invalide, reconnectez-vous',
+  TOKEN_EXPIRED: 'Session expirée, reconnectez-vous',
   EMAIL_ALREADY_EXISTS: 'Cette adresse email est déjà inscrite',
   FORBIDDEN: 'Accès refusé à ce chat',
   CHAT_NOT_FOUND: 'Chat introuvable',

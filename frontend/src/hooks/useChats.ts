@@ -12,7 +12,7 @@ export function useChats() {
   const createMutation = useMutation({
     mutationFn: (title?: string) => chatService.createChat(title),
     onSuccess: (chat) => {
-      queryClient.setQueryData<Chat[]>(chatsQueryKey, (current) => [chat, ...(current ?? [])]);
+      queryClient.setQueryData<Chat[]>(chatsQueryKey, (current) => [...(current ?? []), chat]);
     },
   });
 

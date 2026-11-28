@@ -86,9 +86,9 @@ Voir `.env.example` pour la description courte de la variable.
 | `/app` | Route protégée, espace de chat sans conversation sélectionnée |
 | `/app/chats/:chatId` | Route protégée, conversation correspondant au chat sélectionné |
 
-La liste des chats est mise en cache sous la clé `['chats']` et les messages sous `['chats', chatId, 'messages']`. La création d'un chat ajoute le chat renvoyé par la Gateway en tête de liste puis navigue vers sa conversation. L'envoi d'un message ajoute localement le message utilisateur en attente, remplace la réponse de l'assistant par le texte « waiting... » pendant la requête, puis recharge la conversation : la Gateway ne renvoie que le message de l'assistant dans sa réponse. Aucun spinner, skeleton ni polling n'est utilisé.
+La liste des chats est mise en cache sous la clé `['chats']` et les messages sous `['chats', chatId, 'messages']`. La création d'un chat ajoute le chat renvoyé par la Gateway à la fin de la liste (ordre du plus ancien au plus récent, identique à celui du Model Service) puis navigue vers sa conversation. L'envoi d'un message ajoute localement le message utilisateur en attente, remplace la réponse de l'assistant par le texte « waiting... » pendant la requête, puis recharge la conversation : la Gateway ne renvoie que le message de l'assistant dans sa réponse. Aucun spinner, skeleton ni polling n'est utilisé.
 
-Une session valide contient `token`, `userId` et `username` dans `localStorage`. Il n'existe pas d'endpoint de vérification de token dans le contrat REST : la session est donc considérée valide jusqu'à ce que la Gateway réponde `401` (`INVALID_TOKEN` ou `TOKEN_EXPIRED`). Dans ce cas, le client Axios efface la session et le hook `useAuth` bascule en mode non connecté.
+Une session valide contient `token`, `userId` et `username` dans `localStorage`. Il n'existe pas d'endpoint de vérification de token dans le contrat REST : la session est donc considérée valide jusqu'à ce que la Gateway réponde `401` (`INVALID_TOKEN` ou `TOKEN_EXPIRED`). Dans ce cas (`INVALID_TOKEN` ou `TOKEN_EXPIRED`), le client Axios efface la session et le hook `useAuth` bascule en mode non connecté. Un `401 INVALID_CREDENTIALS` lors d'une connexion n'efface pas la session : seuls les codes de token invalident la session.
 
 ## Style
 
