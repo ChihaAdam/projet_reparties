@@ -1,8 +1,12 @@
 import functools
+import logging
 import sys
 
+import omniORB
 import psycopg
 from omniORB import CORBA
+
+omniORB.nativeCharCodeSet("UTF-8")
 
 from .config import load_config
 from .llm_client import NvidiaNimClient
@@ -12,6 +16,12 @@ from .service import ChatService
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        stream=sys.stdout,
+        force=True,
+    )
     config = load_config()
     connect = functools.partial(psycopg.connect, **config.database.connect_kwargs())
     repository = ChatRepository(connect)

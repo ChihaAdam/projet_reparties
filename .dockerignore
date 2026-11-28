@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/target
+**/generated
+**/.env
+**/.env.*
+**/.idea
+**/*.iml
+**/__pycache__
+**/*.pyc
+**/*.log
