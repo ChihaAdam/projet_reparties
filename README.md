@@ -34,7 +34,7 @@ Le frontend ne parle qu'à la Gateway. La Gateway vérifie les tokens JWT via l'
 - [x] Étape 1 — Contrats d'interface
 - [x] Étape 2 — Base de données
 - [x] Étape 3 — Auth Service
-- [ ] Étape 4 — Model Service
+- [x] Étape 4 — Model Service
 - [ ] Étape 5 — API Gateway
 - [ ] Étape 6 — Frontend : base et authentification
 - [ ] Étape 7 — Frontend : chats et messages
