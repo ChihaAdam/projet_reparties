@@ -6,9 +6,7 @@ import { ApiError } from '../api/errors';
 import { AuthLayout } from '../components/AuthLayout';
 import { useAuth } from '../hooks/useAuth';
 import { fieldVariants, formVariants } from '../motion';
-
-const inputClass =
-  'w-full rounded-xl border border-line bg-cream/40 px-4 py-2.5 text-sm outline-none transition-colors placeholder:text-muted/70 focus:border-accent';
+import { inputClass, primaryButtonClass } from '../styles';
 
 export function LoginPage() {
   const { isAuthenticated, login } = useAuth();
@@ -70,7 +68,7 @@ export function LoginPage() {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             role="alert"
-            className="text-sm text-red-700"
+            className="text-sm text-accent-deep dark:text-accent-soft"
           >
             {mutation.error instanceof ApiError
               ? mutation.error.message
@@ -84,15 +82,15 @@ export function LoginPage() {
           whileHover={mutation.isPending ? undefined : { y: -1 }}
           whileTap={mutation.isPending ? undefined : { scale: 0.99 }}
           transition={{ duration: 0.15 }}
-          className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className={primaryButtonClass}
         >
           Se connecter
         </m.button>
       </m.form>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 text-sm text-muted dark:text-cream/70">
         Pas encore de compte ?{' '}
-        <Link to="/register" className="font-medium text-accent hover:underline">
+        <Link to="/register" className="font-semibold text-accent hover:underline dark:text-accent-soft">
           Inscrivez-vous
         </Link>
       </p>
