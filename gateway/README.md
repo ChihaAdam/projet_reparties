@@ -21,6 +21,7 @@ Les étapes 3 (Auth Service) et 4 (Model Service) fournissent les serveurs dista
 mvn -f ../contracts/auth-api/pom.xml install
 cd gateway
 cp .env.example .env
+# La Gateway ne charge pas .env : sans export, les valeurs par défaut sont utilisées.
 set -a && . ./.env && set +a
 mvn package
 java -jar target/gateway-0.1.0-SNAPSHOT.jar
