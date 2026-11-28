@@ -1,0 +1,125 @@
+package com.projetreparties.gateway.clients;
+
+import Model.ChatData;
+import Model.ChatDetail;
+import Model.ChatService;
+import Model.ChatServiceHelper;
+import Model.MessageData;
+import Model.ModelException;
+import com.projetreparties.gateway.config.GatewayConfig;
+import com.projetreparties.gateway.dto.ChatDetailResponse;
+import com.projetreparties.gateway.dto.ChatResponse;
+import com.projetreparties.gateway.dto.MessageResponse;
+import com.projetreparties.gateway.error.ApiException;
+import com.projetreparties.gateway.error.ErrorCodes;
+import org.omg.CORBA.ORB;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class CorbaModelClient implements ModelClient {
+    private final String corbaloc;
+    private ORB orb;
+    private volatile ChatService remoteService;
+
+    public CorbaModelClient(GatewayConfig config) {
+        this(config.getModelCorbaUrl());
+    }
+
+    public CorbaModelClient(String corbaloc) {
+        this.corbaloc = corbaloc;
+    }
+
+    @Override
+    public ChatResponse createChat(long userId, String title) {
+        try {
+            return toChatResponse(remoteService().create_chat(userId, title));
+        } catch (ModelException exception) {
+            throw ErrorCodes.model(exception.code, exception.message);
+        } catch (org.omg.CORBA.SystemException exception) {
+            throw unavailable();
+        }
+    }
+
+    @Override
+    public List<ChatResponse> listChats(long userId) {
+        try {
+            ChatData[] chats = remoteService().list_chats(userId);
+            List<ChatResponse> result = new ArrayList<ChatResponse>(chats.length);
+            for (ChatData chat : chats) {
+                result.add(toChatResponse(chat));
+            }
+            return result;
+        } catch (ModelException exception) {
+            throw ErrorCodes.model(exception.code, exception.message);
+        } catch (org.omg.CORBA.SystemException exception) {
+            throw unavailable();
+        }
+    }
+
+    @Override
+    public ChatDetailResponse getChat(long userId, long chatId) {
+        try {
+            ChatDetail detail = remoteService().get_chat(userId, chatId);
+            List<MessageResponse> messages = new ArrayList<MessageResponse>();
+            if (detail.messages != null) {
+                for (MessageData message : detail.messages) {
+                    messages.add(toMessageResponse(message));
+                }
+            }
+            return new ChatDetailResponse(detail.chat.id, detail.chat.title, detail.chat.created_at, messages);
+        } catch (ModelException exception) {
+            throw ErrorCodes.model(exception.code, exception.message);
+        } catch (org.omg.CORBA.SystemException exception) {
+            throw unavailable();
+        }
+    }
+
+    @Override
+    public MessageResponse sendMessage(long userId, long chatId, String content) {
+        try {
+            return toMessageResponse(remoteService().send_message(userId, chatId, content));
+        } catch (ModelException exception) {
+            throw ErrorCodes.model(exception.code, exception.message);
+        } catch (org.omg.CORBA.SystemException exception) {
+            throw unavailable();
+        }
+    }
+
+    private ChatService remoteService() {
+        ChatService result = remoteService;
+        if (result == null) {
+            synchronized (this) {
+                result = remoteService;
+                if (result == null) {
+                    try {
+                        if (orb == null) {
+                            orb = ORB.init(new String[0], null);
+                        }
+                        org.omg.CORBA.Object reference = orb.string_to_object(corbaloc);
+                        result = ChatServiceHelper.narrow(reference);
+                        if (result == null) {
+                            throw unavailable();
+                        }
+                        remoteService = result;
+                    } catch (org.omg.CORBA.SystemException exception) {
+                        throw unavailable();
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private ChatResponse toChatResponse(ChatData chat) {
+        return new ChatResponse(chat.id, chat.title, chat.created_at);
+    }
+
+    private MessageResponse toMessageResponse(MessageData message) {
+        return new MessageResponse(message.id, message.author, message.content, message.created_at);
+    }
+
+    private ApiException unavailable() {
+        return ApiException.internal("Service de chat indisponible");
+    }
+}
