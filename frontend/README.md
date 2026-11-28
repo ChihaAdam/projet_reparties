@@ -1,0 +1,74 @@
+# Frontend
+
+Application React + TypeScript pour l'interface de chat. Cette étape fournit la base du projet, le thème, le routeur et l'authentification (inscription, connexion, session, déconnexion). Les écrans de chats seront ajoutés à l'étape suivante.
+
+## Dépendances contractuelles
+
+Le frontend ne parle qu'à l'API Gateway via REST. Les endpoints utilisés sont définis dans [`../contracts/rest-api.md`](../contracts/rest-api.md) :
+
+- `POST /api/auth/register` ;
+- `POST /api/auth/login`.
+
+La Gateway doit être démarrée avant de tester l'authentification. Son origine CORS autorisée doit inclure `http://localhost:5173` (port par défaut de Vite).
+
+## Prérequis
+
+- Node.js 20.19+ et npm
+- API Gateway démarrée (voir [`../gateway/README.md`](../gateway/README.md))
+
+## Installation et lancement
+
+```
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Le fichier `.env` n'est pas versionné. Les variables préfixées `VITE_` sont exposées au navigateur : elles ne doivent jamais contenir de secret.
+
+## Variables d'environnement
+
+| Variable | Rôle | Valeur par défaut |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | URL de base de la Gateway, sans slash final | `http://localhost:8080` |
+
+Voir `.env.example` pour la description courte de la variable.
+
+## Scripts
+
+| Commande | Effet |
+| --- | --- |
+| `npm run dev` | Serveur de développement sur `http://localhost:5173` |
+| `npm run build` | Vérification TypeScript puis build de production dans `dist/` |
+| `npm run preview` | Sert le build de production localement |
+| `npm test` | Exécute les tests Vitest une fois |
+| `npm run test:watch` | Exécute les tests en mode watch |
+| `npm run typecheck` | Vérifie uniquement les types |
+
+## Structure
+
+| Dossier / fichier | Rôle |
+| --- | --- |
+| `src/api/client.ts` | Instance Axios, en-tête `Authorization` et gestion des 401 |
+| `src/api/errors.ts` | Traduction du format d'erreur de la Gateway en `ApiError` |
+| `src/auth/session.ts` | Lecture, écriture et validation de la session dans `localStorage` |
+| `src/services/authService.ts` | Appels aux endpoints d'inscription et de connexion |
+| `src/hooks/useAuth.tsx` | Contexte d'authentification et hook `useAuth` |
+| `src/components/ProtectedRoute.tsx` | Redirection vers `/login` si aucune session |
+| `src/pages/` | Pages d'inscription, de connexion et espace connecté |
+
+## Routes
+
+| Chemin | Comportement |
+| --- | --- |
+| `/` | Redirige vers `/app` si connecté, sinon vers `/login` |
+| `/login` | Connexion ; redirige vers `/app` après succès |
+| `/register` | Inscription ; redirige vers `/app` après succès |
+| `/app` | Route protégée, espace connecté avec bouton de déconnexion |
+
+Une session valide contient `token`, `userId` et `username` dans `localStorage`. Il n'existe pas d'endpoint de vérification de token dans le contrat REST : la session est donc considérée valide jusqu'à ce que la Gateway réponde `401` (`INVALID_TOKEN` ou `TOKEN_EXPIRED`). Dans ce cas, le client Axios efface la session et le hook `useAuth` bascule en mode non connecté.
+
+## Style
+
+Tailwind CSS fournit une palette claire et chaleureuse (fond crème, texte sombre, accent discret), une police sans-serif et des composants aux coins arrondis. Aucun spinner ni skeleton n'est utilisé.
