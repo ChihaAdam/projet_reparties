@@ -3,6 +3,11 @@ from .llm_client import NvidiaNimClient
 from .repository import ChatDetailRecord, ChatRecord, ChatRepository, MessageRecord
 
 
+def _sanitize_corba_text(value: str) -> str:
+    # CORBA IDL string is codeset-dependent; normalize to UTF-8-safe bytes for interop.
+    return value.encode("utf-8", errors="replace").decode("utf-8")
+
+
 class ChatService:
     def __init__(
         self,
@@ -47,7 +52,7 @@ class ChatService:
             store.insert_message(chat_id, "user", clean_content)
             history.append(("user", clean_content))
             answer = self._llm_client.complete(self._system_prompt, history)
-            return store.insert_message(chat_id, "assistant", answer)
+            return store.insert_message(chat_id, "assistant", _sanitize_corba_text(answer))
 
     @staticmethod
     def _validate_id(value: int, name: str) -> None:
@@ -58,7 +63,7 @@ class ChatService:
     def _validate_title(title: str | None) -> str:
         if title is None or not title.strip():
             return "Nouveau chat"
-        clean_title = title.strip()
+        clean_title = _sanitize_corba_text(title.strip())
         if len(clean_title) > 255:
             raise ModelError("VALIDATION_ERROR", "Le titre ne doit pas dépasser 255 caractères")
         return clean_title
@@ -67,7 +72,7 @@ class ChatService:
     def _validate_content(content: str) -> str:
         if not isinstance(content, str) or not content.strip():
             raise ModelError("VALIDATION_ERROR", "Le contenu du message ne peut pas être vide")
-        return content.strip()
+        return _sanitize_corba_text(content.strip())
 
     @staticmethod
     def _check_ownership(chat: ChatRecord | None, user_id: int) -> None:
