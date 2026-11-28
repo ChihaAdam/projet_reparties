@@ -98,6 +98,8 @@ public final class CorbaModelClient implements ModelClient {
                 if (result == null) {
                     try {
                         if (orb == null) {
+                            System.setProperty("com.sun.CORBA.codeset.charsets", "0x05010001,0x00010109");
+                            System.setProperty("com.sun.CORBA.codeset.wcharsets", "0x00010109,0x05010001");
                             Properties props = new Properties();
                             props.put("com.sun.CORBA.codeset.charsets", "0x05010001,0x00010109");
                             props.put("com.sun.CORBA.codeset.wcharsets", "0x00010109,0x05010001");
