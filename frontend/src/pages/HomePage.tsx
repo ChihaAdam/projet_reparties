@@ -1,34 +1,28 @@
 import { m } from 'framer-motion';
-import {
-  ArrowRight,
-  MessageSquareText,
-  Network,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useAuth } from '../hooks/useAuth';
 import { fieldVariants, pageTransition, pageVariants } from '../motion';
 
-const features = [
+const highlights = [
   {
-    icon: MessageSquareText,
-    title: 'Une conversation claire',
+    number: '01',
+    title: 'Posez la question',
     description:
-      'Une interface épurée, pensée pour enchaîner les questions et retrouver facilement vos échanges.',
+      'Écrivez comme vous parlez. Pas de formulation à chercher, pas de jargon à connaître.',
   },
   {
-    icon: Network,
-    title: 'Une architecture distribuée',
+    number: '02',
+    title: 'Gardez le fil',
     description:
-      'Le frontend parle à la Gateway en REST, qui relaie l’authentification en RMI et les chats en CORBA.',
+      'Vos échanges restent lisibles et faciles à reprendre, même après une pause.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Des sessions maîtrisées',
+    number: '03',
+    title: 'Avancez à votre rythme',
     description:
-      'Les tokens JWT sont signés et vérifiés par l’Auth Service ; le secret ne quitte jamais ce service.',
+      'Une réponse claire, quand vous en avez besoin, sans vous interrompre.',
   },
 ];
 
@@ -47,11 +41,11 @@ export function HomePage() {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-brand-gradient opacity-10 blur-3xl dark:opacity-20"
+        className="pointer-events-none absolute -top-48 right-0 h-[460px] w-[620px] rounded-full bg-brand-gradient opacity-10 blur-3xl dark:opacity-20"
       />
 
-      <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <Link to="/" className="w-36 sm:w-44" aria-label="Accueil du chatbot">
+      <header className="relative flex w-full items-center justify-between px-6 py-6 sm:px-8 lg:px-12">
+        <Link to="/" className="w-40 sm:w-48" aria-label="Accueil du chatbot">
           <img
             src="/logo-lightmode.png"
             alt="Logo clair du chatbot"
@@ -81,26 +75,23 @@ export function HomePage() {
         </nav>
       </header>
 
-      <section className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-8 lg:grid-cols-2 lg:pb-24 lg:pt-16">
-        <m.div
-          variants={fieldVariants}
-          className="max-w-xl space-y-7"
-        >
+      <section className="relative w-full px-6 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-20 lg:pt-16">
+        <m.div variants={fieldVariants} className="mx-auto w-full max-w-4xl space-y-8">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted dark:border-navy-line dark:bg-navy-soft/70 dark:text-cream/70">
             <Sparkles size={14} className="text-accent dark:text-accent-soft" />
-            Chat LLM microservices
+            Votre assistant de conversation
           </span>
 
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-            Vos conversations,
+          <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            Un espace pour
             <span className="block bg-brand-gradient bg-clip-text text-transparent">
-              sans détour.
+              penser à voix haute.
             </span>
           </h1>
 
-          <p className="text-base leading-relaxed text-muted sm:text-lg dark:text-cream/70">
-            Posez vos questions, retrouvez vos chats et laissez l’assistant répondre.
-            Une interface simple portée par une architecture REST, RMI et CORBA.
+          <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg dark:text-cream/70">
+            Posez vos questions, explorez vos idées et retrouvez vos échanges au même
+            endroit. Simple à prendre en main, sans détour.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -121,55 +112,38 @@ export function HomePage() {
             </Link>
           </div>
         </m.div>
-
-        <m.div
-          initial={{ opacity: 0, y: 16, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ ...pageTransition, delay: 0.08 }}
-          className="relative"
-        >
-          <div
-            aria-hidden="true"
-            className="absolute -inset-8 rounded-full bg-brand-gradient opacity-20 blur-3xl"
-          />
-          <div className="relative rounded-3xl border border-line bg-surface/80 p-6 shadow-sm backdrop-blur dark:border-navy-line dark:bg-navy-soft/80 sm:p-10">
-            <img
-              src="/logo-lightmode.png"
-              alt="Identité visuelle claire du chatbot"
-              className="mx-auto w-full max-w-xl dark:hidden"
-            />
-            <img
-              src="/logo-darkmode.png"
-              alt="Identité visuelle sombre du chatbot"
-              className="mx-auto hidden w-full max-w-xl dark:block"
-            />
-          </div>
-        </m.div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-6 pb-24">
-        <div className="grid gap-4 md:grid-cols-3">
-          {features.map((feature) => (
-            <m.article
-              key={feature.title}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ ...pageTransition, delay: 0.04 }}
-              className="space-y-3 rounded-2xl border border-line bg-surface/70 p-6 dark:border-navy-line dark:bg-navy-soft/70"
-            >
-              <feature.icon size={22} className="text-accent dark:text-accent-soft" />
-              <h2 className="text-base font-bold">{feature.title}</h2>
-              <p className="text-sm leading-relaxed text-muted dark:text-cream/70">
-                {feature.description}
-              </p>
-            </m.article>
-          ))}
+      <section className="relative w-full px-6 pb-24 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full max-w-5xl">
+          <p className="mb-8 text-xs font-bold uppercase tracking-[0.2em] text-muted dark:text-cream/50">
+            Ce que vous y gagnez
+          </p>
+          <div className="grid gap-8 sm:grid-cols-3">
+            {highlights.map((highlight, index) => (
+              <m.div
+                key={highlight.number}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ ...pageTransition, delay: index * 0.04 }}
+                className={`space-y-3 ${index > 0 ? 'sm:border-l sm:border-line sm:pl-8 dark:border-navy-line' : ''}`}
+              >
+                <span className="text-xs font-extrabold tracking-widest text-accent dark:text-accent-soft">
+                  {highlight.number}
+                </span>
+                <h2 className="text-lg font-bold tracking-tight">{highlight.title}</h2>
+                <p className="max-w-xs text-sm leading-relaxed text-muted dark:text-cream/70">
+                  {highlight.description}
+                </p>
+              </m.div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <footer className="relative mx-auto max-w-6xl px-6 pb-10 text-xs text-muted dark:text-cream/50">
-        Chat LLM — projet de génie logiciel et systèmes d’information.
+      <footer className="relative w-full px-6 pb-10 text-xs text-muted sm:px-8 lg:px-12 dark:text-cream/50">
+        Un endroit simple pour discuter avec votre assistant.
       </footer>
     </m.main>
   );
