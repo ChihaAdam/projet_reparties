@@ -30,7 +30,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => readSession());
 
   useEffect(() => {
-    const handleUnauthorized = () => setSession(null);
+    const handleUnauthorized = () => {
+      clearSession();
+      setSession(null);
+    };
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
