@@ -1,6 +1,6 @@
 # Frontend
 
-Application React + TypeScript pour l'interface de chat. Cette étape fournit la base du projet, le thème, le routeur et l'authentification (inscription, connexion, session, déconnexion). Les écrans de chats seront ajoutés à l'étape suivante.
+Application React + TypeScript pour l'interface de chat. Cette étape fournit la base du projet, une page d'accueil, le mode clair/sombre, le routeur et l'authentification (inscription, connexion, session, déconnexion). Les écrans de chats seront ajoutés à l'étape suivante.
 
 ## Dépendances contractuelles
 
@@ -55,14 +55,20 @@ Voir `.env.example` pour la description courte de la variable.
 | `src/auth/session.ts` | Lecture, écriture et validation de la session dans `localStorage` |
 | `src/services/authService.ts` | Appels aux endpoints d'inscription et de connexion |
 | `src/hooks/useAuth.tsx` | Contexte d'authentification et hook `useAuth` |
+| `src/hooks/useTheme.tsx` | Thème clair/sombre persisté dans `localStorage` |
 | `src/components/ProtectedRoute.tsx` | Redirection vers `/login` si aucune session |
+| `src/components/ThemeToggle.tsx` | Bouton de bascule de thème (icônes Lucide) |
+| `src/styles.ts` | Classes partagées des champs et boutons primaires |
+| `src/pages/HomePage.tsx` | Page d'accueil avec identité visuelle et accès à l'application |
 | `src/pages/` | Pages d'inscription, de connexion et espace connecté |
+| `public/logo-lightmode.png` | Logo utilisé en mode clair |
+| `public/logo-darkmode.png` | Logo utilisé en mode sombre |
 
 ## Routes
 
 | Chemin | Comportement |
 | --- | --- |
-| `/` | Redirige vers `/app` si connecté, sinon vers `/login` |
+| `/` | Page d'accueil ; le bouton principal mène vers `/app` si connecté, sinon vers `/register` |
 | `/login` | Connexion ; redirige vers `/app` après succès |
 | `/register` | Inscription ; redirige vers `/app` après succès |
 | `/app` | Route protégée, espace connecté avec bouton de déconnexion |
@@ -71,4 +77,4 @@ Une session valide contient `token`, `userId` et `username` dans `localStorage`.
 
 ## Style
 
-Tailwind CSS fournit une palette claire et chaleureuse (fond crème, texte sombre, accent discret), une police sans-serif et des composants aux coins arrondis. Framer Motion anime l'apparition des cartes, l'entrée échelonnée des champs, les transitions entre routes et les messages d'erreur ; les animations sont désactivées automatiquement si le système demande une réduction des mouvements. Aucun spinner ni skeleton n'est utilisé.
+La direction visuelle suit les logos fournis : blanc chaud `#FEFEFE`, encre sombre `#141515`, bleu nuit `#10151E` en mode sombre et dégradé rouge/orange/jaune (`#E52003`, `#FD6503`, `#FD9A04`, `#FDD10A`). La police Manrope est embarquée localement, les icônes viennent de Lucide et les composants utilisent des coins arrondis. Le thème est choisi au premier lancement selon les préférences système, puis persisté dans `localStorage` sous `chat-llm-theme` ; un script inline applique la classe `dark` avant le rendu pour éviter tout flash. Framer Motion anime l'apparition des cartes, l'entrée échelonnée des champs, les transitions entre routes et les messages d'erreur ; les animations sont désactivées automatiquement si le système demande une réduction des mouvements. Aucun spinner ni skeleton n'est utilisé.
