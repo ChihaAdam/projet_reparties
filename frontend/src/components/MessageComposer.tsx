@@ -22,8 +22,8 @@ export function MessageComposer({ onSubmit, disabled }: MessageComposerProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="border-t border-line px-6 py-4 dark:border-navy-line">
-      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-line bg-surface px-3 py-2 dark:border-navy-line dark:bg-navy-soft">
+    <form onSubmit={handleSubmit} className="border-t border-line px-6 py-5 dark:border-navy-line">
+      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-line bg-surface/90 px-3 py-2 shadow-sm focus-within:border-accent-soft dark:border-navy-line dark:bg-navy-soft/90">
         <textarea
           aria-label="Votre message"
           rows={1}
@@ -37,7 +37,7 @@ export function MessageComposer({ onSubmit, disabled }: MessageComposerProps) {
           type="submit"
           aria-label="Envoyer le message"
           disabled={disabled || content.trim().length === 0}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-50 dark:bg-accent-soft dark:text-navy dark:hover:bg-accent-warm"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-navy"
         >
           <ArrowUp size={18} strokeWidth={2} />
         </button>
