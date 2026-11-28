@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-cream: #fefefe;
+  --color-surface: #ffffff;
+  --color-ink: #141515;
+  --color-muted: #6b655d;
+  --color-line: #e7e1d8;
+  --color-navy: #10151e;
+  --color-navy-soft: #171d28;
+  --color-navy-line: #2a3342;
+  --color-accent: #fd6503;
+  --color-accent-deep: #e52003;
+  --color-accent-soft: #fd9a04;
+  --color-accent-warm: #fdd10a;
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --background-image-brand-gradient: linear-gradient(
+    120deg,
+    #e52003 0%,
+    #fd6503 45%,
+    #fd9a04 75%,
+    #fdd10a 100%
+  );
+}
+
+body {
+  @apply min-h-screen bg-cream font-sans text-ink antialiased dark:bg-navy dark:text-cream;
+}
