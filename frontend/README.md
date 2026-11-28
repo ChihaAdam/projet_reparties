@@ -1,13 +1,17 @@
 # Frontend
 
-Application React + TypeScript pour l'interface de chat. Cette étape fournit la base du projet, une page d'accueil, le mode clair/sombre, le routeur et l'authentification (inscription, connexion, session, déconnexion). Les écrans de chats seront ajoutés à l'étape suivante.
+Application React + TypeScript pour l'interface de chat. Le projet fournit la page d'accueil, le thème clair/sombre, le routeur et l'authentification (inscription, connexion, session, déconnexion), ainsi que l'espace de conversation : liste des chats, création d'un chat, lecture des messages et envoi d'un message avec affichage de « waiting... » jusqu'à la réponse du modèle.
 
 ## Dépendances contractuelles
 
 Le frontend ne parle qu'à l'API Gateway via REST. Les endpoints utilisés sont définis dans [`../contracts/rest-api.md`](../contracts/rest-api.md) :
 
 - `POST /api/auth/register` ;
-- `POST /api/auth/login`.
+- `POST /api/auth/login` ;
+- `GET /api/chats` ;
+- `POST /api/chats` ;
+- `GET /api/chats/{chatId}` ;
+- `POST /api/chats/{chatId}/messages`.
 
 La Gateway doit être démarrée avant de tester l'authentification. Son origine CORS autorisée doit inclure `http://localhost:5173` (port par défaut de Vite).
 
@@ -54,13 +58,20 @@ Voir `.env.example` pour la description courte de la variable.
 | `src/api/errors.ts` | Traduction du format d'erreur de la Gateway en `ApiError` |
 | `src/auth/session.ts` | Lecture, écriture et validation de la session dans `localStorage` |
 | `src/services/authService.ts` | Appels aux endpoints d'inscription et de connexion |
+| `src/services/chatService.ts` | Appels aux endpoints REST des chats et messages |
 | `src/hooks/useAuth.tsx` | Contexte d'authentification et hook `useAuth` |
 | `src/hooks/useTheme.tsx` | Thème clair/sombre persisté dans `localStorage` |
+| `src/hooks/useChats.ts` | Liste des chats et création d'un chat (TanStack Query) |
+| `src/hooks/useMessages.ts` | Messages d'un chat, message en attente et état « waiting... » |
 | `src/components/ProtectedRoute.tsx` | Redirection vers `/login` si aucune session |
 | `src/components/ThemeToggle.tsx` | Bouton de bascule de thème (icônes Lucide) |
+| `src/components/ChatSidebar.tsx` | Barre latérale : nouveau chat, liste des chats, déconnexion |
+| `src/components/ChatConversation.tsx` | Zone de conversation et bulles de messages |
+| `src/components/MessageComposer.tsx` | Champ de saisie fixé en bas et bouton d'envoi |
 | `src/styles.ts` | Classes partagées des champs et boutons primaires |
 | `src/pages/HomePage.tsx` | Page d'accueil avec identité visuelle et accès à l'application |
-| `src/pages/` | Pages d'inscription, de connexion et espace connecté |
+| `src/pages/ChatPage.tsx` | Espace de chat : barre latérale et conversation |
+| `src/pages/` | Pages d'inscription et de connexion |
 | `public/logo-lightmode.png` | Logo utilisé en mode clair |
 | `public/logo-darkmode.png` | Logo utilisé en mode sombre |
 | `public/illustration.png` | Illustration affichée à droite du hero |
@@ -72,10 +83,13 @@ Voir `.env.example` pour la description courte de la variable.
 | `/` | Page d'accueil ; le bouton principal mène vers `/app` si connecté, sinon vers `/register` |
 | `/login` | Connexion ; redirige vers `/app` après succès |
 | `/register` | Inscription ; redirige vers `/app` après succès |
-| `/app` | Route protégée, espace connecté avec bouton de déconnexion |
+| `/app` | Route protégée, espace de chat sans conversation sélectionnée |
+| `/app/chats/:chatId` | Route protégée, conversation correspondant au chat sélectionné |
+
+La liste des chats est mise en cache sous la clé `['chats']` et les messages sous `['chats', chatId, 'messages']`. La création d'un chat ajoute le chat renvoyé par la Gateway en tête de liste puis navigue vers sa conversation. L'envoi d'un message ajoute localement le message utilisateur en attente, remplace la réponse de l'assistant par le texte « waiting... » pendant la requête, puis recharge la conversation : la Gateway ne renvoie que le message de l'assistant dans sa réponse. Aucun spinner, skeleton ni polling n'est utilisé.
 
 Une session valide contient `token`, `userId` et `username` dans `localStorage`. Il n'existe pas d'endpoint de vérification de token dans le contrat REST : la session est donc considérée valide jusqu'à ce que la Gateway réponde `401` (`INVALID_TOKEN` ou `TOKEN_EXPIRED`). Dans ce cas, le client Axios efface la session et le hook `useAuth` bascule en mode non connecté.
 
 ## Style
 
-La direction visuelle suit les logos fournis : blanc chaud `#FEFEFE`, encre sombre `#141515`, bleu nuit `#10151E` en mode sombre et dégradé rouge/orange/jaune (`#E52003`, `#FD6503`, `#FD9A04`, `#FDD10A`). Tailwind CSS 4 est utilisé en configuration CSS-first : la palette, la police et le dégradé sont définis dans `src/index.css` avec `@theme`, et le plugin `@tailwindcss/vite` est enregistré dans `vite.config.ts` (aucun `tailwind.config.js` ni `postcss.config.js`). La police Manrope est embarquée localement, les icônes viennent de Lucide et les composants utilisent des coins arrondis. Le thème est choisi au premier lancement selon les préférences système, puis persisté dans `localStorage` sous `chat-llm-theme` ; un script inline applique la classe `dark` avant le rendu pour éviter tout flash. Framer Motion anime l'apparition des cartes, l'entrée échelonnée des champs, les transitions entre routes et les messages d'erreur ; les animations sont désactivées automatiquement si le système demande une réduction des mouvements. Aucun spinner ni skeleton n'est utilisé.
+La direction visuelle suit les logos fournis : blanc chaud `#FEFEFE`, encre sombre `#141515`, bleu nuit `#10151E` en mode sombre et dégradé rouge/orange/jaune (`#E52003`, `#FD6503`, `#FD9A04`, `#FDD10A`). Tailwind CSS 4 est utilisé en configuration CSS-first : la palette, la police et le dégradé sont définis dans `src/index.css` avec `@theme`, et le plugin `@tailwindcss/vite` est enregistré dans `vite.config.ts` (aucun `tailwind.config.js` ni `postcss.config.js`). La police Manrope est embarquée localement, les icônes viennent de Lucide et les composants utilisent des coins arrondis. Le thème est choisi au premier lancement selon les préférences système, puis persisté dans `localStorage` sous `chat-llm-theme` ; un script inline applique la classe `dark` avant le rendu pour éviter tout flash. Framer Motion anime l'apparition des cartes, l'entrée échelonnée des champs, les transitions entre routes et les messages d'erreur ; les animations sont désactivées automatiquement si le système demande une réduction des mouvements. L'espace de chat utilise une mise en page sobre (barre latérale à gauche, conversation au centre, saisie en bas) sans animation propre ni markdown. Aucun spinner ni skeleton n'est utilisé.

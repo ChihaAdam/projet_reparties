@@ -23,6 +23,9 @@ const fallbackMessages: Record<string, string> = {
   VALIDATION_ERROR: 'Vérifiez les champs saisis',
   INVALID_CREDENTIALS: 'Email ou mot de passe incorrect',
   EMAIL_ALREADY_EXISTS: 'Cette adresse email est déjà inscrite',
+  FORBIDDEN: 'Accès refusé à ce chat',
+  CHAT_NOT_FOUND: 'Chat introuvable',
+  LLM_ERROR: "Le modèle n'a pas répondu",
   INTERNAL_ERROR: 'Une erreur est survenue, réessayez',
 };
 
