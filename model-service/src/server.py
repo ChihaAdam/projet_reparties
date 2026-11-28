@@ -2,8 +2,11 @@ import functools
 import logging
 import sys
 
+import omniORB
 import psycopg
 from omniORB import CORBA
+
+omniORB.nativeCharCodeSet("UTF-8")
 
 from .config import load_config
 from .llm_client import NvidiaNimClient
@@ -34,8 +37,6 @@ def main() -> None:
         sys.argv[0],
         "-ORBendPoint",
         f"giop:tcp:{config.corba_host}:{config.corba_port}",
-        "-ORBnativeCharCodeSet",
-        "UTF-8",
     ]
     orb = CORBA.ORB_init(orb_arguments, CORBA.ORB_ID)
     poa = orb.resolve_initial_references("omniINSPOA")
