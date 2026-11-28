@@ -14,7 +14,9 @@ import com.projetreparties.gateway.error.ApiException;
 import com.projetreparties.gateway.error.ErrorCodes;
 import org.omg.CORBA.ORB;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
 import java.util.logging.Level;
@@ -37,9 +39,9 @@ public final class CorbaModelClient implements ModelClient {
     @Override
     public ChatResponse createChat(long userId, String title) {
         try {
-            return toChatResponse(remoteService().create_chat(userId, title));
+            return toChatResponse(remoteService().create_chat(userId, b64Encode(title)));
         } catch (ModelException exception) {
-            throw ErrorCodes.model(exception.code, exception.message);
+            throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
         } catch (org.omg.CORBA.SystemException exception) {
             throw unavailable("createChat", exception);
         }
@@ -55,7 +57,7 @@ public final class CorbaModelClient implements ModelClient {
             }
             return result;
         } catch (ModelException exception) {
-            throw ErrorCodes.model(exception.code, exception.message);
+            throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
         } catch (org.omg.CORBA.SystemException exception) {
             throw unavailable("listChats", exception);
         }
@@ -71,9 +73,9 @@ public final class CorbaModelClient implements ModelClient {
                     messages.add(toMessageResponse(message));
                 }
             }
-            return new ChatDetailResponse(detail.chat.id, detail.chat.title, detail.chat.created_at, messages);
+            return new ChatDetailResponse(detail.chat.id, b64Decode(detail.chat.title), detail.chat.created_at, messages);
         } catch (ModelException exception) {
-            throw ErrorCodes.model(exception.code, exception.message);
+            throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
         } catch (org.omg.CORBA.SystemException exception) {
             throw unavailable("getChat", exception);
         }
@@ -82,9 +84,9 @@ public final class CorbaModelClient implements ModelClient {
     @Override
     public MessageResponse sendMessage(long userId, long chatId, String content) {
         try {
-            return toMessageResponse(remoteService().send_message(userId, chatId, content));
+            return toMessageResponse(remoteService().send_message(userId, chatId, b64Encode(content)));
         } catch (ModelException exception) {
-            throw ErrorCodes.model(exception.code, exception.message);
+            throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
         } catch (org.omg.CORBA.SystemException exception) {
             throw unavailable("sendMessage", exception);
         }
@@ -121,11 +123,34 @@ public final class CorbaModelClient implements ModelClient {
     }
 
     private ChatResponse toChatResponse(ChatData chat) {
-        return new ChatResponse(chat.id, chat.title, chat.created_at);
+        return new ChatResponse(chat.id, b64Decode(chat.title), chat.created_at);
     }
 
     private MessageResponse toMessageResponse(MessageData message) {
-        return new MessageResponse(message.id, message.author, message.content, message.created_at);
+        return new MessageResponse(message.id, b64Decode(message.author), b64Decode(message.content), message.created_at);
+    }
+
+    private static String b64Encode(String value) {
+        if (value == null) {
+            return "";
+        }
+        return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String b64Decode(String value) {
+        if (value == null) {
+            return "";
+        }
+        try {
+            return new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException exception) {
+            return value;
+        }
+    }
+
+    private static String decodeError(String value) {
+        String decoded = b64Decode(value);
+        return decoded == null || decoded.trim().isEmpty() ? value : decoded;
     }
 
     private ApiException unavailable(String operation, org.omg.CORBA.SystemException exception) {

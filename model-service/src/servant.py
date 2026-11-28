@@ -1,3 +1,4 @@
+import base64
 import logging
 
 import Model
@@ -17,7 +18,7 @@ class ChatServant(Model__POA.ChatService):
         self._service = service
 
     def create_chat(self, user_id: int, title: str) -> Model.ChatData:
-        return _chat_struct(self._call(self._service.create_chat, user_id, title))
+        return _chat_struct(self._call(self._service.create_chat, user_id, _b64_decode(title)))
 
     def list_chats(self, user_id: int) -> list:
         return [
@@ -34,7 +35,7 @@ class ChatServant(Model__POA.ChatService):
 
     def send_message(self, user_id: int, chat_id: int, content: str) -> Model.MessageData:
         return _message_struct(
-            self._call(self._service.send_message, user_id, chat_id, content)
+            self._call(self._service.send_message, user_id, chat_id, _b64_decode(content))
         )
 
     def _call(self, operation, *arguments):
@@ -50,11 +51,25 @@ class ChatServant(Model__POA.ChatService):
             ) from None
 
 
+def _b64_encode(value: str) -> str:
+    return base64.b64encode(value.encode("utf-8")).decode("ascii")
+
+
+def _b64_decode(value: str) -> str:
+    try:
+        return base64.b64decode(value.encode("ascii"), validate=True).decode("utf-8")
+    except Exception as error:
+        raise ModelError("VALIDATION_ERROR", "Texte CORBA invalide (base64 UTF-8 attendu)") from error
+
+
 def _chat_struct(chat: ChatRecord) -> Model.ChatData:
-    return Model.ChatData(chat.id, chat.title, chat.created_at)
+    return Model.ChatData(chat.id, _b64_encode(chat.title), chat.created_at)
 
 
 def _message_struct(message: MessageRecord) -> Model.MessageData:
     return Model.MessageData(
-        message.id, message.author, message.content, message.created_at
+        message.id,
+        _b64_encode(message.author),
+        _b64_encode(message.content),
+        message.created_at,
     )
