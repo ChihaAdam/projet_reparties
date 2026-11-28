@@ -3,5 +3,5 @@
 @tailwind utilities;
 
 body {
-  @apply min-h-screen bg-cream text-ink antialiased;
+  @apply min-h-screen bg-cream text-ink antialiased dark:bg-navy dark:text-cream;
 }
