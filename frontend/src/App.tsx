@@ -1,16 +1,10 @@
 import { AnimatePresence } from 'framer-motion';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { useAuth } from './hooks/useAuth';
 import { AuthenticatedPage } from './pages/AuthenticatedPage';
+import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-
-function HomeRedirect() {
-  const { isAuthenticated } = useAuth();
-
-  return <Navigate to={isAuthenticated ? '/app' : '/login'} replace />;
-}
 
 export function App() {
   const location = useLocation();
@@ -18,7 +12,7 @@ export function App() {
   return (
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
