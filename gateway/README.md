@@ -41,7 +41,7 @@ mvn test
 | `GATEWAY_PORT` | Port HTTP d'écoute | `8080` |
 | `AUTH_RMI_HOST` | Hôte du registre RMI du Auth Service | `localhost` |
 | `AUTH_RMI_PORT` | Port du registre RMI | `1099` |
-| `MODEL_CORBA_URL` | Référence `corbaloc:iiop:<hôte>:<port>/ModelService` | `corbaloc:iiop:localhost:9000/ModelService` |
+| `MODEL_CORBA_URL` | Référence `corbaloc:iiop:<hôte>:<port>/ModelService`, port identique à `CORBA_PORT` du Model Service | `corbaloc:iiop:localhost:2809/ModelService` |
 | `CORS_ALLOWED_ORIGIN` | Origine autorisée (`*` possible en développement) | `http://localhost:5173` |
 
 Voir `.env.example` pour la description courte de chaque variable.

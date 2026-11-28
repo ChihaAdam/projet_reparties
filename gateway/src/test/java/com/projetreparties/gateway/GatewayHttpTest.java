@@ -35,7 +35,7 @@ class GatewayHttpTest {
             port = socket.getLocalPort();
         }
         GatewayConfig config = new GatewayConfig(port, "localhost", 1099,
-                "corbaloc:iiop:localhost:9000/ModelService", "http://localhost:5173");
+                "corbaloc:iiop:localhost:2809/ModelService", "http://localhost:5173");
         server = GrizzlyHttpServerFactory.createHttpServer(
                 java.net.URI.create("http://127.0.0.1:" + port + "/"),
                 new GatewayApplication(config, new FakeAuthClient(), new FakeModelClient()),

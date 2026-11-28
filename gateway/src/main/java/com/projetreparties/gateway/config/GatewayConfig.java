@@ -11,7 +11,7 @@ public final class GatewayConfig {
         this(read("GATEWAY_PORT", "8080"),
                 read("AUTH_RMI_HOST", "localhost"),
                 read("AUTH_RMI_PORT", "1099"),
-                read("MODEL_CORBA_URL", "corbaloc:iiop:localhost:9000/ModelService"),
+                read("MODEL_CORBA_URL", "corbaloc:iiop:localhost:2809/ModelService"),
                 read("CORS_ALLOWED_ORIGIN", "http://localhost:5173"));
     }
 
