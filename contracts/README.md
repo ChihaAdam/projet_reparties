@@ -49,4 +49,4 @@ Les codes `AuthException` et `ModelException` sont des chaînes. La Gateway les 
 - Les codes d'erreur de l'IDL et de l'interface RMI couvrent tous les statuts du contrat REST.
 - `author` ne contient que `user` et `assistant`.
 - Aucun secret ni valeur d'environnement n'est présent dans ce dossier.
-- `contracts/` ne contient aucune implémentation ; les modules `auth-service/`, `gateway/`, `model-service/` et `frontend/` restent à créer aux étapes respectives.
+- `contracts/` ne contient aucune implémentation ; les modules `auth-service/`, `gateway/`, `model-service/` et `frontend/` sont implémentés dans les étapes 2 à 7.
