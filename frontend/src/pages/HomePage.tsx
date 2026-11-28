@@ -76,7 +76,7 @@ export function HomePage() {
       </header>
 
       <section className="relative w-full px-6 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-20 lg:pt-16">
-        <m.div variants={fieldVariants} className="mx-auto w-full max-w-4xl space-y-8">
+        <m.div variants={fieldVariants} className="w-full space-y-8">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted dark:border-navy-line dark:bg-navy-soft/70 dark:text-cream/70">
             <Sparkles size={14} className="text-accent dark:text-accent-soft" />
             Votre assistant de conversation
@@ -89,7 +89,7 @@ export function HomePage() {
             </span>
           </h1>
 
-          <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg dark:text-cream/70">
+          <p className="max-w-3xl text-base leading-relaxed text-muted sm:text-lg dark:text-cream/70">
             Posez vos questions, explorez vos idées et retrouvez vos échanges au même
             endroit. Simple à prendre en main, sans détour.
           </p>
@@ -115,30 +115,28 @@ export function HomePage() {
       </section>
 
       <section className="relative w-full px-6 pb-24 sm:px-8 lg:px-12">
-        <div className="mx-auto w-full max-w-5xl">
-          <p className="mb-8 text-xs font-bold uppercase tracking-[0.2em] text-muted dark:text-cream/50">
-            Ce que vous y gagnez
-          </p>
-          <div className="grid gap-8 sm:grid-cols-3">
-            {highlights.map((highlight, index) => (
-              <m.div
-                key={highlight.number}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ ...pageTransition, delay: index * 0.04 }}
-                className={`space-y-3 ${index > 0 ? 'sm:border-l sm:border-line sm:pl-8 dark:border-navy-line' : ''}`}
-              >
-                <span className="text-xs font-extrabold tracking-widest text-accent dark:text-accent-soft">
-                  {highlight.number}
-                </span>
-                <h2 className="text-lg font-bold tracking-tight">{highlight.title}</h2>
-                <p className="max-w-xs text-sm leading-relaxed text-muted dark:text-cream/70">
-                  {highlight.description}
-                </p>
-              </m.div>
-            ))}
-          </div>
+        <p className="mb-8 text-xs font-bold uppercase tracking-[0.2em] text-muted dark:text-cream/50">
+          Ce que vous y gagnez
+        </p>
+        <div className="grid w-full gap-8 sm:grid-cols-3">
+          {highlights.map((highlight, index) => (
+            <m.div
+              key={highlight.number}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ ...pageTransition, delay: index * 0.04 }}
+              className={`space-y-3 ${index > 0 ? 'sm:border-l sm:border-line sm:pl-8 dark:border-navy-line' : ''}`}
+            >
+              <span className="text-xs font-extrabold tracking-widest text-accent dark:text-accent-soft">
+                {highlight.number}
+              </span>
+              <h2 className="text-lg font-bold tracking-tight">{highlight.title}</h2>
+              <p className="max-w-sm text-sm leading-relaxed text-muted dark:text-cream/70">
+                {highlight.description}
+              </p>
+            </m.div>
+          ))}
         </div>
       </section>
 
