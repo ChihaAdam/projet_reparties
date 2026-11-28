@@ -1,0 +1,125 @@
+# Contrat REST — API Gateway
+
+Base de chemin : `/api`. Corps et réponses en `application/json; charset=UTF-8`.
+
+Toutes les routes sauf `/auth/register` et `/auth/login` exigent l'en-tête `Authorization: Bearer <token>`. La Gateway appelle `AuthService.verifyToken(token)` via RMI ; le token signé et vérifié par l'Auth Service, la Gateway ne connaît pas le secret JWT.
+
+## Format d'erreur
+
+```json
+{ "error": { "code": "INVALID_CREDENTIALS", "message": "Email ou mot de passe incorrect" } }
+```
+
+| Code | Statut HTTP | Origine |
+| --- | --- | --- |
+| `VALIDATION_ERROR` | 400 | Gateway |
+| `INVALID_CREDENTIALS` | 401 | Auth Service |
+| `INVALID_TOKEN` | 401 | Auth Service |
+| `TOKEN_EXPIRED` | 401 | Auth Service |
+| `EMAIL_ALREADY_EXISTS` | 409 | Auth Service |
+| `FORBIDDEN` | 403 | Model Service |
+| `CHAT_NOT_FOUND` | 404 | Model Service |
+| `LLM_ERROR` | 502 | Model Service |
+| `INTERNAL_ERROR` | 500 | tout service |
+
+## Types partagés
+
+```json
+{ "id": 1, "title": "Nouveau chat", "createdAt": 1764280000000 }
+```
+
+```json
+{ "id": 12, "author": "user", "content": "Bonjour", "createdAt": 1764280001000 }
+```
+
+- `id` : entier 64 bits.
+- `author` : `user` ou `assistant` (pas de `system`, le message système reste côté Model Service).
+- `createdAt` : timestamp Unix en millisecondes.
+- `title` et `createdAt` sont des champs ajoutés au modèle minimal ; un chat créé sans titre reçoit `"Nouveau chat"`.
+
+## Endpoints publics
+
+### `POST /api/auth/register`
+
+Corps :
+
+```json
+{ "username": "alice", "email": "alice@example.com", "password": "motdepasse123" }
+```
+
+Validation : `username` de 3 à 50 caractères, `email` au format `xxx@yyy.zz`, `password` d'au moins 8 caractères.
+
+| Statut | Réponse |
+| --- | --- |
+| 201 | `{ "token": "...", "userId": 1, "username": "alice" }` |
+| 400 | `VALIDATION_ERROR` |
+| 409 | `EMAIL_ALREADY_EXISTS` |
+| 500 | `INTERNAL_ERROR` |
+
+### `POST /api/auth/login`
+
+Corps :
+
+```json
+{ "email": "alice@example.com", "password": "motdepasse123" }
+```
+
+| Statut | Réponse |
+| --- | --- |
+| 200 | `{ "token": "...", "userId": 1, "username": "alice" }` |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `INVALID_CREDENTIALS` |
+| 500 | `INTERNAL_ERROR` |
+
+## Endpoints protégés
+
+### `GET /api/chats`
+
+| Statut | Réponse |
+| --- | --- |
+| 200 | `[{ "id": 1, "title": "Nouveau chat", "createdAt": 1764280000000 }]` |
+| 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
+| 500 | `INTERNAL_ERROR` |
+
+### `POST /api/chats`
+
+Corps : `{ "title": "Mon chat" }` (champ optionnel ; chaîne vide ou absente : `"Nouveau chat"`).
+
+| Statut | Réponse |
+| --- | --- |
+| 201 | `{ "id": 2, "title": "Mon chat", "createdAt": 1764280000000 }` |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
+| 500 | `INTERNAL_ERROR` |
+
+### `GET /api/chats/{chatId}`
+
+| Statut | Réponse |
+| --- | --- |
+| 200 | `{ "id": 1, "title": "Nouveau chat", "createdAt": 1764280000000, "messages": [{ "id": 12, "author": "user", "content": "Bonjour", "createdAt": 1764280001000 }] }` |
+| 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
+| 403 | `FORBIDDEN` (le chat n'appartient pas à l'utilisateur) |
+| 404 | `CHAT_NOT_FOUND` |
+| 500 | `INTERNAL_ERROR` |
+
+### `POST /api/chats/{chatId}/messages`
+
+Corps : `{ "content": "Bonjour" }` (chaîne non vide).
+
+Déroulé : la Gateway vérifie le token, puis appelle `send_message(user_id, chat_id, content)` via CORBA. Le Model Service enregistre le message `user`, appelle le LLM avec le message système et l'historique, enregistre le message `assistant` et le renvoie.
+
+| Statut | Réponse |
+| --- | --- |
+| 201 | `{ "id": 13, "author": "assistant", "content": "Bonjour !", "createdAt": 1764280002000 }` |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
+| 403 | `FORBIDDEN` |
+| 404 | `CHAT_NOT_FOUND` |
+| 502 | `LLM_ERROR` |
+| 500 | `INTERNAL_ERROR` |
+
+Il n'y a pas d'endpoint de streaming ni de polling : la réponse du LLM est renvoyée en une seule fois. L'affichage de « waiting... » côté frontend ne change pas ce contrat.
+
+## CORS
+
+Origine autorisée lue depuis la configuration de la Gateway. Méthodes autorisées : `GET`, `POST`, `OPTIONS`. En-têtes autorisés : `Content-Type`, `Authorization`.
