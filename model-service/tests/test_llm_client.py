@@ -1,48 +1,48 @@
 import unittest
+from types import SimpleNamespace
 
-import requests
+from openai import APIConnectionError
 
 from src.errors import ModelError
 from src.llm_client import NvidiaNimClient
 
 
-class FakeResponse:
-    def __init__(self, payload=None, error=None):
-        self._payload = payload
+class FakeCompletions:
+    def __init__(self, response=None, error=None):
+        self._response = response
         self._error = error
+        self.calls = []
 
-    def raise_for_status(self):
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
         if self._error is not None:
             raise self._error
-
-    def json(self):
-        return self._payload
+        return self._response
 
 
-def successful_response(content=" Bonjour ! "):
-    return FakeResponse({"choices": [{"message": {"content": content}}]})
+class FakeClient:
+    def __init__(self, response=None, error=None):
+        self.completions = FakeCompletions(response=response, error=error)
+        self.chat = SimpleNamespace(completions=self.completions)
+
+
+def completion_response(content=" Bonjour ! "):
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+    )
 
 
 class NvidiaNimClientTest(unittest.TestCase):
     def test_builds_openai_compatible_request(self):
-        calls = []
-
-        def transport(url, **kwargs):
-            calls.append((url, kwargs))
-            return successful_response()
-
-        client = NvidiaNimClient("cle-fausse", "modele-test", "https://nim.example/v1/", 5, transport)
+        fake = FakeClient(response=completion_response())
+        client = NvidiaNimClient("cle-fausse", "modele-test", "https://nim.example/v1/", 5, client=fake)
 
         answer = client.complete("Systeme", [("user", "Bonjour"), ("assistant", "Salut")])
 
         self.assertEqual(answer, "Bonjour !")
-        self.assertEqual(len(calls), 1)
-        url, kwargs = calls[0]
-        self.assertEqual(url, "https://nim.example/v1/chat/completions")
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer cle-fausse")
-        self.assertEqual(kwargs["timeout"], 5)
+        self.assertEqual(len(fake.completions.calls), 1)
         self.assertEqual(
-            kwargs["json"],
+            fake.completions.calls[0],
             {
                 "model": "modele-test",
                 "messages": [
@@ -54,11 +54,9 @@ class NvidiaNimClientTest(unittest.TestCase):
             },
         )
 
-    def test_http_failure_becomes_llm_error(self):
-        def transport(url, **kwargs):
-            return FakeResponse(error=requests.HTTPError("500 Server Error"))
-
-        client = NvidiaNimClient("cle-fausse", "modele-test", "https://nim.example/v1", 5, transport)
+    def test_openai_failure_becomes_llm_error(self):
+        error = APIConnectionError(request=None)
+        client = NvidiaNimClient("cle-fausse", "modele-test", "https://nim.example/v1", 5, client=FakeClient(error=error))
 
         with self.assertRaises(ModelError) as raised:
             client.complete("Systeme", [])
@@ -66,14 +64,18 @@ class NvidiaNimClientTest(unittest.TestCase):
         self.assertEqual(raised.exception.code, "LLM_ERROR")
 
     def test_malformed_response_becomes_llm_error(self):
-        for payload in ({}, {"choices": []}, {"choices": [{"message": {}}]}):
-            with self.subTest(payload=payload):
+        for response in (
+            SimpleNamespace(choices=[]),
+            SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=None))]),
+            SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace())]),
+        ):
+            with self.subTest(response=response):
                 client = NvidiaNimClient(
                     "cle-fausse",
                     "modele-test",
                     "https://nim.example/v1",
                     5,
-                    lambda url, **kwargs: FakeResponse(payload),
+                    client=FakeClient(response=response),
                 )
                 with self.assertRaises(ModelError) as raised:
                     client.complete("Systeme", [])
@@ -85,7 +87,7 @@ class NvidiaNimClientTest(unittest.TestCase):
             "modele-test",
             "https://nim.example/v1",
             5,
-            lambda url, **kwargs: successful_response("   "),
+            client=FakeClient(response=completion_response("   ")),
         )
 
         with self.assertRaises(ModelError) as raised:

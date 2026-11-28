@@ -16,8 +16,11 @@ import org.omg.CORBA.ORB;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class CorbaModelClient implements ModelClient {
+    private static final Logger LOGGER = Logger.getLogger(CorbaModelClient.class.getName());
     private final String corbaloc;
     private ORB orb;
     private volatile ChatService remoteService;
@@ -37,7 +40,7 @@ public final class CorbaModelClient implements ModelClient {
         } catch (ModelException exception) {
             throw ErrorCodes.model(exception.code, exception.message);
         } catch (org.omg.CORBA.SystemException exception) {
-            throw unavailable();
+            throw unavailable("createChat", exception);
         }
     }
 
@@ -53,7 +56,7 @@ public final class CorbaModelClient implements ModelClient {
         } catch (ModelException exception) {
             throw ErrorCodes.model(exception.code, exception.message);
         } catch (org.omg.CORBA.SystemException exception) {
-            throw unavailable();
+            throw unavailable("listChats", exception);
         }
     }
 
@@ -71,7 +74,7 @@ public final class CorbaModelClient implements ModelClient {
         } catch (ModelException exception) {
             throw ErrorCodes.model(exception.code, exception.message);
         } catch (org.omg.CORBA.SystemException exception) {
-            throw unavailable();
+            throw unavailable("getChat", exception);
         }
     }
 
@@ -82,7 +85,7 @@ public final class CorbaModelClient implements ModelClient {
         } catch (ModelException exception) {
             throw ErrorCodes.model(exception.code, exception.message);
         } catch (org.omg.CORBA.SystemException exception) {
-            throw unavailable();
+            throw unavailable("sendMessage", exception);
         }
     }
 
@@ -99,11 +102,11 @@ public final class CorbaModelClient implements ModelClient {
                         org.omg.CORBA.Object reference = orb.string_to_object(corbaloc);
                         result = ChatServiceHelper.narrow(reference);
                         if (result == null) {
-                            throw unavailable();
+                            throw unavailable("narrow", null);
                         }
                         remoteService = result;
                     } catch (org.omg.CORBA.SystemException exception) {
-                        throw unavailable();
+                        throw unavailable("resolve", exception);
                     }
                 }
             }
@@ -119,7 +122,14 @@ public final class CorbaModelClient implements ModelClient {
         return new MessageResponse(message.id, message.author, message.content, message.created_at);
     }
 
-    private ApiException unavailable() {
+    private ApiException unavailable(String operation, org.omg.CORBA.SystemException exception) {
+        remoteService = null;
+        if (exception != null) {
+            LOGGER.log(Level.WARNING, "CORBA {0} failed; clearing cached model stub", operation);
+            LOGGER.log(Level.WARNING, "CORBA SystemException detail", exception);
+        } else {
+            LOGGER.log(Level.WARNING, "CORBA {0} failed: narrowed reference is null", operation);
+        }
         return ApiException.internal("Service de chat indisponible");
     }
 }
