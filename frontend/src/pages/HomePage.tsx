@@ -76,42 +76,61 @@ export function HomePage() {
       </header>
 
       <section className="relative w-full px-6 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-20 lg:pt-16">
-        <m.div variants={fieldVariants} className="w-full space-y-8">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted dark:border-navy-line dark:bg-navy-soft/70 dark:text-cream/70">
-            <Sparkles size={14} className="text-accent dark:text-accent-soft" />
-            Votre assistant de conversation
-          </span>
-
-          <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-            Un espace pour
-            <span className="block bg-brand-gradient bg-clip-text text-transparent">
-              penser à voix haute.
+        <div className="grid w-full items-center gap-12 lg:grid-cols-2">
+          <m.div variants={fieldVariants} className="w-full space-y-8">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted dark:border-navy-line dark:bg-navy-soft/70 dark:text-cream/70">
+              <Sparkles size={14} className="text-accent dark:text-accent-soft" />
+              Votre assistant de conversation
             </span>
-          </h1>
 
-          <p className="max-w-3xl text-base leading-relaxed text-muted sm:text-lg dark:text-cream/70">
-            Posez vos questions, explorez vos idées et retrouvez vos échanges au même
-            endroit. Simple à prendre en main, sans détour.
-          </p>
+            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+              Un espace pour
+              <span className="block bg-brand-gradient bg-clip-text text-transparent">
+                penser à voix haute.
+              </span>
+            </h1>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <m.div whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }}>
+            <p className="max-w-3xl text-base leading-relaxed text-muted sm:text-lg dark:text-cream/70">
+              Posez vos questions, explorez vos idées et retrouvez vos échanges au même
+              endroit. Simple à prendre en main, sans détour.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <m.div whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }}>
+                <Link
+                  to={primaryHref}
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-bold text-white shadow-sm dark:text-navy"
+                >
+                  {isAuthenticated ? 'Ouvrir mon espace' : 'Commencer'}
+                  <ArrowRight size={16} />
+                </Link>
+              </m.div>
               <Link
-                to={primaryHref}
-                className="inline-flex items-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-bold text-white shadow-sm dark:text-navy"
+                to="/login"
+                className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-accent dark:border-navy-line dark:hover:border-accent-soft"
               >
-                {isAuthenticated ? 'Ouvrir mon espace' : 'Commencer'}
-                <ArrowRight size={16} />
+                Se connecter
               </Link>
-            </m.div>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-accent dark:border-navy-line dark:hover:border-accent-soft"
-            >
-              Se connecter
-            </Link>
-          </div>
-        </m.div>
+            </div>
+          </m.div>
+
+          <m.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ ...pageTransition, delay: 0.08 }}
+            className="relative flex w-full justify-center lg:justify-end"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-8 rounded-full bg-brand-gradient opacity-10 blur-3xl dark:opacity-20"
+            />
+            <img
+              src="/illustration.png"
+              alt="Illustration d'une conversation avec l'assistant"
+              className="relative w-full max-w-2xl object-contain"
+            />
+          </m.div>
+        </div>
       </section>
 
       <section className="relative w-full px-6 pb-24 sm:px-8 lg:px-12">
