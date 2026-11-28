@@ -1,9 +1,13 @@
+import logging
+
 import Model
 import Model__POA
 
 from .errors import ModelError
 from .repository import ChatRecord, MessageRecord
 from .service import ChatService
+
+logger = logging.getLogger(__name__)
 
 SERVICE_KEY = b"ModelService"
 
@@ -37,8 +41,10 @@ class ChatServant(Model__POA.ChatService):
         try:
             return operation(*arguments)
         except ModelError as error:
+            logger.warning("ModelError in %s: %s - %s", operation.__name__, error.code, error.message)
             raise Model.ModelException(error.code, error.message) from error
         except Exception:
+            logger.exception("Unhandled error in %s", operation.__name__)
             raise Model.ModelException(
                 "INTERNAL_ERROR", "Erreur interne du Model Service"
             ) from None

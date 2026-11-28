@@ -1,4 +1,5 @@
 import functools
+import logging
 import sys
 
 import psycopg
@@ -12,6 +13,12 @@ from .service import ChatService
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        stream=sys.stdout,
+        force=True,
+    )
     config = load_config()
     connect = functools.partial(psycopg.connect, **config.database.connect_kwargs())
     repository = ChatRepository(connect)
