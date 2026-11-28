@@ -63,6 +63,7 @@ Voir `.env.example` pour la description courte de la variable.
 | `src/pages/` | Pages d'inscription, de connexion et espace connecté |
 | `public/logo-lightmode.png` | Logo utilisé en mode clair |
 | `public/logo-darkmode.png` | Logo utilisé en mode sombre |
+| `public/illustration.png` | Illustration affichée à droite du hero |
 
 ## Routes
 
