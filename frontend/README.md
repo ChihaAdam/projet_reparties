@@ -71,4 +71,4 @@ Une session valide contient `token`, `userId` et `username` dans `localStorage`.
 
 ## Style
 
-Tailwind CSS fournit une palette claire et chaleureuse (fond crème, texte sombre, accent discret), une police sans-serif et des composants aux coins arrondis. Aucun spinner ni skeleton n'est utilisé.
+Tailwind CSS fournit une palette claire et chaleureuse (fond crème, texte sombre, accent discret), une police sans-serif et des composants aux coins arrondis. Framer Motion anime l'apparition des cartes, l'entrée échelonnée des champs, les transitions entre routes et les messages d'erreur ; les animations sont désactivées automatiquement si le système demande une réduction des mouvements. Aucun spinner ni skeleton n'est utilisé.
