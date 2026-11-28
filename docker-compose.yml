@@ -1,0 +1,135 @@
+name: chat-llm
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-chat_llm}
+      POSTGRES_USER: ${DB_USER:-chat_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-chat_user} -d ${DB_NAME:-chat_llm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - chat-llm
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-chat_llm}
+      DB_USER: ${DB_USER:-chat_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini dans .env}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
+      RMI_HOST: auth-service
+      RMI_PORT: ${AUTH_RMI_PORT:-1099}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/$$RMI_PORT'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - chat-llm
+
+  model-service:
+    build:
+      context: .
+      dockerfile: model-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-chat_llm}
+      DB_USER: ${DB_USER:-chat_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+      NIM_API_KEY: ${NIM_API_KEY:?NIM_API_KEY doit être défini dans .env}
+      NIM_MODEL: ${NIM_MODEL:-meta/llama-3.1-8b-instruct}
+      NIM_BASE_URL: ${NIM_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      SYSTEM_PROMPT: ${SYSTEM_PROMPT:-Tu es un assistant concis et utile.}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-30}
+      CORBA_HOST: 0.0.0.0
+      CORBA_PORT: ${CORBA_PORT:-2809}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os,socket; socket.create_connection(('127.0.0.1', int(os.getenv('CORBA_PORT', '2809'))), timeout=2).close()\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - chat-llm
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      GATEWAY_PORT: ${GATEWAY_PORT:-8080}
+      AUTH_RMI_HOST: auth-service
+      AUTH_RMI_PORT: ${AUTH_RMI_PORT:-1099}
+      MODEL_CORBA_URL: corbaloc:iiop:model-service:${CORBA_PORT:-2809}/ModelService
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+    ports:
+      - "${GATEWAY_PORT:-8080}:${GATEWAY_PORT:-8080}"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      model-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/$$GATEWAY_PORT'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - chat-llm
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:${GATEWAY_PORT:-8080}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - chat-llm
+
+volumes:
+  postgres_data:
+
+networks:
+  chat-llm:
+    driver: bridge
