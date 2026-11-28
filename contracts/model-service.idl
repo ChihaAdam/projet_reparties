@@ -1,8 +1,8 @@
 module Model {
     struct MessageData {
         long long id;
-        wstring author;
-        wstring content;
+        string author;
+        string content;
         long long created_at;
     };
 
@@ -10,7 +10,7 @@ module Model {
 
     struct ChatData {
         long long id;
-        wstring title;
+        string title;
         long long created_at;
     };
 
@@ -22,14 +22,14 @@ module Model {
     };
 
     exception ModelException {
-        wstring code;
-        wstring message;
+        string code;
+        string message;
     };
 
     interface ChatService {
-        ChatData create_chat(in long long user_id, in wstring title) raises (ModelException);
+        ChatData create_chat(in long long user_id, in string title) raises (ModelException);
         ChatSeq list_chats(in long long user_id) raises (ModelException);
         ChatDetail get_chat(in long long user_id, in long long chat_id) raises (ModelException);
-        MessageData send_message(in long long user_id, in long long chat_id, in wstring content) raises (ModelException);
+        MessageData send_message(in long long user_id, in long long chat_id, in string content) raises (ModelException);
     };
 };
