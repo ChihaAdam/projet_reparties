@@ -48,7 +48,7 @@ describe('useChats', () => {
     await waitFor(() => expect(result.current.chats).toEqual([existingChat]));
   });
 
-  it('ajoute le chat cree en tete de liste', async () => {
+  it('ajoute le chat cree a la fin de la liste', async () => {
     listMock.mockResolvedValue([existingChat]);
     createMock.mockResolvedValue(createdChat);
 
@@ -60,7 +60,7 @@ describe('useChats', () => {
     });
 
     expect(createMock).toHaveBeenCalledWith('Mon chat');
-    await waitFor(() => expect(result.current.chats).toEqual([createdChat, existingChat]));
+    await waitFor(() => expect(result.current.chats).toEqual([existingChat, createdChat]));
   });
 
   it('expose l erreur de creation', async () => {
