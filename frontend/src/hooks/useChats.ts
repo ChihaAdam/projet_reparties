@@ -18,6 +18,8 @@ export function useChats() {
 
   return {
     chats: chatsQuery.data ?? [],
+    isLoading: chatsQuery.isLoading,
+    isFetched: chatsQuery.isFetched,
     createChat: createMutation.mutateAsync,
     isCreating: createMutation.isPending,
     error: createMutation.error,
