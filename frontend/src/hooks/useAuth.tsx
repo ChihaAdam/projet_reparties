@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -27,34 +28,53 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(() => readSession());
+
+  // Le cache de requêtes appartient à la session courante : il doit être vidé
+  // avant chaque changement d'identité pour ne jamais afficher les données
+  // d'un autre utilisateur.
+  const activateSession = useCallback(
+    (nextSession: Session | null) => {
+      queryClient.clear();
+      if (nextSession) {
+        saveSession(nextSession);
+      } else {
+        clearSession();
+      }
+      setSession(nextSession);
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     const handleUnauthorized = () => {
-      clearSession();
-      setSession(null);
+      activateSession(null);
     };
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-  }, []);
+  }, [activateSession]);
 
-  const login = useCallback(async (input: LoginInput) => {
-    const nextSession = await authService.login(input);
-    saveSession(nextSession);
-    setSession(nextSession);
-  }, []);
+  const login = useCallback(
+    async (input: LoginInput) => {
+      const nextSession = await authService.login(input);
+      activateSession(nextSession);
+    },
+    [activateSession],
+  );
 
-  const register = useCallback(async (input: RegisterInput) => {
-    const nextSession = await authService.register(input);
-    saveSession(nextSession);
-    setSession(nextSession);
-  }, []);
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      const nextSession = await authService.register(input);
+      activateSession(nextSession);
+    },
+    [activateSession],
+  );
 
   const logout = useCallback(() => {
-    clearSession();
-    setSession(null);
-  }, []);
+    activateSession(null);
+  }, [activateSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ session, isAuthenticated: session !== null, login, register, logout }),

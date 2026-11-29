@@ -1,33 +1,36 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { chatService } from '../services/chatService';
+import { useAuth } from './useAuth';
 
 type SendInput = {
   chatId: number;
   content: string;
 };
 
-function messagesQueryKey(chatId: number) {
-  return ['chats', chatId, 'messages'] as const;
+export function messagesQueryKey(userId: number, chatId: number) {
+  return ['chats', userId, chatId, 'messages'] as const;
 }
 
 export function useMessages(chatId: number | null) {
   const queryClient = useQueryClient();
+  const { session } = useAuth();
   const [pendingContent, setPendingContent] = useState<string | null>(null);
   const activeChatId = chatId ?? 0;
+  const queryKey = messagesQueryKey(session?.userId ?? 0, activeChatId);
 
   const messagesQuery = useQuery({
-    queryKey: messagesQueryKey(activeChatId),
+    queryKey,
     queryFn: () => chatService.getChat(activeChatId),
     select: (detail) => detail.messages,
-    enabled: chatId !== null,
+    enabled: chatId !== null && session !== null,
   });
 
   const sendMutation = useMutation({
     mutationFn: ({ chatId, content }: SendInput) => chatService.sendMessage(chatId, content),
     onMutate: ({ content }) => setPendingContent(content),
     onSuccess: (_message, { chatId }) => {
-      queryClient.invalidateQueries({ queryKey: messagesQueryKey(chatId) });
+      queryClient.invalidateQueries({ queryKey: messagesQueryKey(session?.userId ?? 0, chatId) });
     },
     onSettled: () => setPendingContent(null),
   });

@@ -3,7 +3,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
+import { saveSession } from '../auth/session';
 import { chatService, type Message } from '../services/chatService';
+import { AuthProvider } from './useAuth';
 import { useMessages } from './useMessages';
 
 vi.mock('../services/chatService', () => ({
@@ -27,7 +29,9 @@ function createWrapper() {
   });
 
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>{children}</AuthProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -45,6 +49,8 @@ const assistantMessage: Message = {
 
 describe('useMessages', () => {
   beforeEach(() => {
+    window.localStorage.clear();
+    saveSession({ token: 'token', userId: 1, username: 'alice' });
     getMock.mockReset();
     sendMock.mockReset();
   });

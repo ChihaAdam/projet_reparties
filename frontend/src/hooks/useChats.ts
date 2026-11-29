@@ -1,18 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { chatService, type Chat } from '../services/chatService';
+import { useAuth } from './useAuth';
 
-export const chatsQueryKey = ['chats'] as const;
+export function chatsQueryKey(userId: number) {
+  return ['chats', userId] as const;
+}
 
 export function useChats() {
   const queryClient = useQueryClient();
+  const { session } = useAuth();
+  const queryKey = chatsQueryKey(session?.userId ?? 0);
   const chatsQuery = useQuery({
-    queryKey: chatsQueryKey,
+    queryKey,
     queryFn: chatService.listChats,
+    enabled: session !== null,
   });
   const createMutation = useMutation({
     mutationFn: (title?: string) => chatService.createChat(title),
     onSuccess: (chat) => {
-      queryClient.setQueryData<Chat[]>(chatsQueryKey, (current) => [...(current ?? []), chat]);
+      queryClient.setQueryData<Chat[]>(queryKey, (current) => [...(current ?? []), chat]);
     },
   });
 
