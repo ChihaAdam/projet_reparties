@@ -35,7 +35,7 @@ Toutes les routes sauf `/auth/register` et `/auth/login` exigent l'en-tête `Aut
 - `id` : entier 64 bits.
 - `author` : `user` ou `assistant` (pas de `system`, le message système reste côté Model Service).
 - `createdAt` : timestamp Unix en millisecondes.
-- `title` et `createdAt` sont des champs ajoutés au modèle minimal ; un chat créé sans titre reçoit `"Nouveau chat"`.
+- `title` est généré par le LLM à partir du premier message ; aucun chat n'est persisté avant l'envoi de ce message. `createdAt` est un champ ajouté au modèle minimal.
 
 ## Endpoints publics
 
@@ -77,26 +77,29 @@ Corps :
 
 | Statut | Réponse |
 | --- | --- |
-| 200 | `[{ "id": 1, "title": "Nouveau chat", "createdAt": 1764280000000 }]` |
+| 200 | `[{ "id": 1, "title": "Comment faire un café ?", "createdAt": 1764280000000 }]` |
 | 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
 | 500 | `INTERNAL_ERROR` |
 
 ### `POST /api/chats`
 
-Corps : `{ "title": "Mon chat" }` (champ optionnel ; chaîne vide ou absente : `"Nouveau chat"`).
+Corps : `{ "content": "Bonjour" }` (chaîne non vide).
+
+Déroulé : la Gateway vérifie le token, puis appelle `send_first_message(user_id, content)` via CORBA. Le Model Service génère le titre avec le LLM à partir du premier message, insère le chat, enregistre le message `user`, appelle le LLM pour la réponse, enregistre le message `assistant` et renvoie le chat complet. Le chat n'existe en base qu'à partir de cet appel : une conversation vide n'est jamais persistée. Si la génération du titre échoue, le début du premier message sert de titre afin de ne pas bloquer l'envoi.
 
 | Statut | Réponse |
 | --- | --- |
-| 201 | `{ "id": 2, "title": "Mon chat", "createdAt": 1764280000000 }` |
+| 201 | `{ "id": 2, "title": "Comment faire un café ?", "createdAt": 1764280000000, "messages": [{ "id": 12, "author": "user", "content": "Bonjour", "createdAt": 1764280001000 }, { "id": 13, "author": "assistant", "content": "Bonjour !", "createdAt": 1764280002000 }] }` |
 | 400 | `VALIDATION_ERROR` |
 | 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
+| 502 | `LLM_ERROR` |
 | 500 | `INTERNAL_ERROR` |
 
 ### `GET /api/chats/{chatId}`
 
 | Statut | Réponse |
 | --- | --- |
-| 200 | `{ "id": 1, "title": "Nouveau chat", "createdAt": 1764280000000, "messages": [{ "id": 12, "author": "user", "content": "Bonjour", "createdAt": 1764280001000 }] }` |
+| 200 | `{ "id": 1, "title": "Comment faire un café ?", "createdAt": 1764280000000, "messages": [{ "id": 12, "author": "user", "content": "Bonjour", "createdAt": 1764280001000 }] }` |
 | 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` |
 | 403 | `FORBIDDEN` (le chat n'appartient pas à l'utilisateur) |
 | 404 | `CHAT_NOT_FOUND` |

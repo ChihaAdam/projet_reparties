@@ -14,15 +14,8 @@ final class FakeModelClient implements ModelClient {
 
     long userId;
     long chatId;
-    String title;
+    String firstMessageContent;
     String content;
-
-    @Override
-    public ChatResponse createChat(long userId, String title) {
-        this.userId = userId;
-        this.title = title;
-        return chat;
-    }
 
     @Override
     public List<ChatResponse> listChats(long userId) {
@@ -35,6 +28,14 @@ final class FakeModelClient implements ModelClient {
         this.userId = userId;
         this.chatId = chatId;
         return new ChatDetailResponse(chat.getId(), chat.getTitle(), chat.getCreatedAt(), Arrays.asList(message));
+    }
+
+    @Override
+    public ChatDetailResponse sendFirstMessage(long userId, String content) {
+        this.userId = userId;
+        this.firstMessageContent = content;
+        return new ChatDetailResponse(
+                chat.getId(), "Titre généré", chat.getCreatedAt(), Arrays.asList(message));
     }
 
     @Override

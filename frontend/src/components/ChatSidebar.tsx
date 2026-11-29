@@ -1,6 +1,5 @@
 import { LogOut, MessageSquarePlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/errors';
 import type { Chat } from '../services/chatService';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -10,9 +9,7 @@ type ChatSidebarProps = {
   username: string | undefined;
   onCreateChat: () => void;
   onLogout: () => void;
-  isCreating: boolean;
   canCreateChat: boolean;
-  error: unknown;
 };
 
 export function ChatSidebar({
@@ -21,9 +18,7 @@ export function ChatSidebar({
   username,
   onCreateChat,
   onLogout,
-  isCreating,
   canCreateChat,
-  error,
 }: ChatSidebarProps) {
   return (
     <aside className="flex h-screen w-72 shrink-0 flex-col border-r border-line bg-surface/60 dark:border-navy-line dark:bg-navy-soft/60">
@@ -40,17 +35,11 @@ export function ChatSidebar({
           type="button"
           onClick={onCreateChat}
           disabled={!canCreateChat}
-          title={!canCreateChat && !isCreating ? 'Envoyez un message dans le chat actuel avant d’en créer un nouveau.' : undefined}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-gradient px-4 py-2.5 text-sm font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60 dark:text-navy"
         >
           <MessageSquarePlus size={16} strokeWidth={2} />
           Nouveau chat
         </button>
-        {error instanceof ApiError && (
-          <p role="alert" className="mt-2 text-xs text-accent-deep dark:text-accent-soft">
-            {error.message}
-          </p>
-        )}
       </div>
 
       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3" aria-label="Liste des chats">

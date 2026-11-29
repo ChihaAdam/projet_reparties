@@ -1,6 +1,6 @@
 # Model Service
 
-Service Python exposant l'interface CORBA définie dans [`contracts/model-service.idl`](../contracts/model-service.idl). Il gère les chats et les messages (tables `chat` et `message`), appelle l'API NVIDIA NIM et renvoie la réponse de l'assistant en une seule fois. Il n'accède ni à la table `"user"` ni au secret JWT : la Gateway lui transmet `user_id` à chaque opération.
+Service Python exposant l'interface CORBA définie dans [`contracts/model-service.idl`](../contracts/model-service.idl). Il gère les chats et les messages (tables `chat` et `message`), appelle l'API NVIDIA NIM et renvoie la réponse de l'assistant en une seule fois. Un chat n'est inséré en base qu'avec son premier message : son titre est alors généré par le LLM depuis ce message. Il n'accède ni à la table `"user"` ni au secret JWT : la Gateway lui transmet `user_id` à chaque opération.
 
 Implémentation CORBA retenue : omniORBpy, car elle génère ses stubs depuis le même `.idl` que ceux de la Gateway (JDK 8) et s'interopère avec le CORBA natif de Java.
 
@@ -34,14 +34,14 @@ Le serveur écoute sur `giop:tcp:<CORBA_HOST>:<CORBA_PORT>` et active le servant
 
 | Opération | Comportement |
 | --- | --- |
-| `create_chat(user_id, title)` | Insère un chat pour cet utilisateur ; un titre vide ou absent devient `"Nouveau chat"` |
 | `list_chats(user_id)` | Renvoie les chats de l'utilisateur, du plus ancien au plus récent |
 | `get_chat(user_id, chat_id)` | Renvoie le chat et son historique de messages, après vérification de propriété |
+| `send_first_message(user_id, content)` | Génère le titre avec le LLM, insère le chat, enregistre le message `user`, appelle le LLM avec le message système, enregistre le message `assistant` et renvoie le chat complet |
 | `send_message(user_id, chat_id, content)` | Enregistre le message `user`, appelle le LLM avec le message système et l'historique, enregistre le message `assistant` et le renvoie |
 
 Les horodatages `created_at` de l'IDL sont des millisecondes Unix, converties depuis les `TIMESTAMPTZ` de PostgreSQL. `author` ne prend que les valeurs `user` et `assistant`.
 
-Le message système n'est pas stocké en base : il est lu une seule fois depuis `SYSTEM_PROMPT` et transmis à chaque appel NVIDIA NIM. Les messages `user` et `assistant` d'un envoi sont dans la même transaction : si le LLM échoue, aucun des deux n'est persisté.
+Le message système n'est pas stocké en base : il est lu une seule fois depuis `SYSTEM_PROMPT` et transmis à chaque appel NVIDIA NIM. `TITLE_PROMPT` pilote la génération du titre lors du premier message ; en cas d'échec du LLM sur cette étape, le début du premier message est utilisé comme titre. Le chat et les messages `user`/`assistant` d'un premier envoi sont dans la même transaction : si le LLM de réponse échoue, rien n'est persisté.
 
 ## Client NVIDIA NIM
 
@@ -51,7 +51,7 @@ Le client envoie `POST <NIM_BASE_URL>/chat/completions` avec l'en-tête `Authori
 
 | Situation | Code `ModelException` |
 | --- | --- |
-| Identifiant non positif, titre de plus de 255 caractères, contenu vide | `VALIDATION_ERROR` |
+| Identifiant non positif ou contenu vide | `VALIDATION_ERROR` |
 | Chat inexistant | `CHAT_NOT_FOUND` |
 | Chat appartenant à un autre utilisateur | `FORBIDDEN` |
 | Échec HTTP, réponse mal formée, réponse vide ou délai dépassé côté NVIDIA NIM | `LLM_ERROR` |
@@ -61,7 +61,7 @@ La Gateway traduit ces codes selon `contracts/rest-api.md`. Les erreurs inattend
 
 ## Configuration
 
-Voir `.env.example`. `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `NIM_API_KEY` sont obligatoires ; les autres variables ont des valeurs par défaut de développement. Le module utilise `psycopg` (driver PostgreSQL), `requests` (appel NIM), `python-dotenv` (lecture de `.env`) et omniORBpy (serveur CORBA).
+Voir `.env.example`. `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `NIM_API_KEY` sont obligatoires ; les autres variables (`SYSTEM_PROMPT`, `TITLE_PROMPT`, `LLM_TIMEOUT_SECONDS`, etc.) ont des valeurs par défaut de développement. Le module utilise `psycopg` (driver PostgreSQL), `openai` (appel NIM), `python-dotenv` (lecture de `.env`) et omniORBpy (serveur CORBA).
 
 ## Tests
 

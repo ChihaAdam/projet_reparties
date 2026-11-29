@@ -35,7 +35,7 @@ idlj -fall -td <dossier-java> contracts/model-service.idl
 omniidl -bpython -C<dossier-python> contracts/model-service.idl
 ```
 
-Le message système n'est pas dans l'IDL ni en base : il est défini une seule fois côté Model Service via une variable d'environnement. Les champs ajoutés au modèle minimal sont `title` et `created_at` sur `chat`, et `created_at` sur `message`.
+Le message système et le prompt de génération du titre ne sont pas dans l'IDL ni en base : ils sont définis une seule fois côté Model Service via `SYSTEM_PROMPT` et `TITLE_PROMPT`. Les champs ajoutés au modèle minimal sont `title` et `created_at` sur `chat`, et `created_at` sur `message`.
 
 `user_id` est transmis par la Gateway à chaque opération ; le Model Service vérifie que le chat appartient à cet utilisateur et lève `ModelException` avec `FORBIDDEN` sinon.
 

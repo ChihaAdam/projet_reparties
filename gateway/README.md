@@ -54,11 +54,11 @@ Voir `.env.example` pour la description courte de chaque variable.
 | `POST /api/auth/register` | non | RMI `AuthService.register` |
 | `POST /api/auth/login` | non | RMI `AuthService.login` |
 | `GET /api/chats` | oui | CORBA `list_chats` |
-| `POST /api/chats` | oui | CORBA `create_chat` |
+| `POST /api/chats` | oui | CORBA `send_first_message` : crée le chat avec un titre généré et envoie le premier message |
 | `GET /api/chats/{chatId}` | oui | CORBA `get_chat` |
 | `POST /api/chats/{chatId}/messages` | oui | CORBA `send_message` |
 
-Les routes protégées portent `@Authenticated` : le filtre lit `Authorization: Bearer <token>`, appelle `AuthService.verifyToken(token)` via RMI et place l'`userId` dans le `SecurityContext`. CORS et erreurs sont traités par des filtres et fournisseurs JAX-RS.
+Aucun chat n'est créé par un simple clic sur « Nouveau chat » : seule la route `POST /api/chats` avec un premier message persiste le chat. Les routes protégées portent `@Authenticated` : le filtre lit `Authorization: Bearer <token>`, appelle `AuthService.verifyToken(token)` via RMI et place l'`userId` dans le `SecurityContext`. CORS et erreurs sont traités par des filtres et fournisseurs JAX-RS.
 
 ## Erreurs et CORS
 

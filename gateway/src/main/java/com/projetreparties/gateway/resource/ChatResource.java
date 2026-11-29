@@ -4,7 +4,6 @@ import com.projetreparties.gateway.auth.Authenticated;
 import com.projetreparties.gateway.clients.ModelClient;
 import com.projetreparties.gateway.dto.ChatDetailResponse;
 import com.projetreparties.gateway.dto.ChatResponse;
-import com.projetreparties.gateway.dto.CreateChatRequest;
 import com.projetreparties.gateway.dto.MessageRequest;
 import com.projetreparties.gateway.dto.MessageResponse;
 import com.projetreparties.gateway.error.ApiException;
@@ -29,8 +28,6 @@ import java.util.List;
 @Produces("application/json; charset=UTF-8")
 @Consumes(MediaType.APPLICATION_JSON)
 public class ChatResource {
-    private static final String DEFAULT_TITLE = "Nouveau chat";
-
     private final ModelClient modelClient;
 
     @Inject
@@ -44,11 +41,9 @@ public class ChatResource {
     }
 
     @POST
-    public Response createChat(CreateChatRequest request, @Context SecurityContext securityContext) {
-        String title = request == null || request.getTitle() == null || request.getTitle().trim().isEmpty()
-                ? DEFAULT_TITLE
-                : request.getTitle().trim();
-        ChatResponse chat = modelClient.createChat(userId(securityContext), title);
+    public Response startChat(MessageRequest request, @Context SecurityContext securityContext) {
+        String content = requireContent(request);
+        ChatDetailResponse chat = modelClient.sendFirstMessage(userId(securityContext), content);
         return Response.status(Response.Status.CREATED).entity(chat).build();
     }
 
@@ -65,12 +60,17 @@ public class ChatResource {
                                 MessageRequest request,
                                 @Context SecurityContext securityContext) {
         long parsedChatId = parseChatId(chatId);
+        String content = requireContent(request);
+        MessageResponse message = modelClient.sendMessage(userId(securityContext), parsedChatId, content);
+        return Response.status(Response.Status.CREATED).entity(message).build();
+    }
+
+    private String requireContent(MessageRequest request) {
         String content = request == null ? null : request.getContent();
         if (content == null || content.trim().isEmpty()) {
             throw ApiException.validation("Le contenu du message ne peut pas être vide");
         }
-        MessageResponse message = modelClient.sendMessage(userId(securityContext), parsedChatId, content);
-        return Response.status(Response.Status.CREATED).entity(message).build();
+        return content.trim();
     }
 
     private long parseChatId(String chatId) {

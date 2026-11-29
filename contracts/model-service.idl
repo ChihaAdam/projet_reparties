@@ -27,9 +27,9 @@ module Model {
     };
 
     interface ChatService {
-        ChatData create_chat(in long long user_id, in string title) raises (ModelException);
         ChatSeq list_chats(in long long user_id) raises (ModelException);
         ChatDetail get_chat(in long long user_id, in long long chat_id) raises (ModelException);
+        ChatDetail send_first_message(in long long user_id, in string content) raises (ModelException);
         MessageData send_message(in long long user_id, in long long chat_id, in string content) raises (ModelException);
     };
 };

@@ -1,7 +1,6 @@
 package com.projetreparties.gateway;
 
 import com.projetreparties.gateway.dto.ChatDetailResponse;
-import com.projetreparties.gateway.dto.CreateChatRequest;
 import com.projetreparties.gateway.dto.MessageRequest;
 import com.projetreparties.gateway.dto.MessageResponse;
 import com.projetreparties.gateway.error.ApiException;
@@ -39,22 +38,26 @@ class ChatResourceTest {
     }
 
     @Test
-    void createChatSansTitreUtiliseLeTitreParDefaut() {
-        Response response = resource.createChat(null, securityContext);
+    void startChatCreeLeChatAvecLePremierMessage() {
+        MessageRequest request = new MessageRequest();
+        request.setContent(" Bonjour ");
+
+        Response response = resource.startChat(request, securityContext);
 
         assertEquals(201, response.getStatus());
-        assertEquals("Nouveau chat", modelClient.title);
+        ChatDetailResponse body = (ChatDetailResponse) response.getEntity();
+        assertEquals("Titre généré", body.getTitle());
+        assertEquals(1, body.getMessages().size());
+        assertEquals("Bonjour", modelClient.firstMessageContent);
         assertEquals(7L, modelClient.userId);
     }
 
     @Test
-    void createChatTransmetLeTitreFourni() {
-        CreateChatRequest request = new CreateChatRequest();
-        request.setTitle("Mon chat");
+    void startChatRefuseUnContenuVide() {
+        MessageRequest request = new MessageRequest();
+        request.setContent("   ");
 
-        resource.createChat(request, securityContext);
-
-        assertEquals("Mon chat", modelClient.title);
+        assertThrows(ApiException.class, () -> resource.startChat(request, securityContext));
     }
 
     @Test

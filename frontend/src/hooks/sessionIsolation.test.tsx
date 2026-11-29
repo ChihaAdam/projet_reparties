@@ -17,7 +17,7 @@ vi.mock('../services/authService', () => ({
 vi.mock('../services/chatService', () => ({
   chatService: {
     listChats: vi.fn(),
-    createChat: vi.fn(),
+    startChat: vi.fn(),
     getChat: vi.fn(),
     sendMessage: vi.fn(),
   },
