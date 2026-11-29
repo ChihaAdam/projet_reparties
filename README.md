@@ -1,4 +1,4 @@
-# Chat LLM — architecture microservices
+# Bavard — architecture microservices
 
 Projet académique (Génie Logiciel et Système d'Information) réalisé en binôme : application web de chat avec un LLM, décomposée en services communiquant via REST, RMI et CORBA.
 
@@ -92,7 +92,7 @@ Renseigner `DB_PASSWORD`, `JWT_SECRET` (32 octets minimum) et `NIM_API_KEY` dans
 
 Le frontend est ensuite disponible sur `http://localhost:5173` et la Gateway sur `http://localhost:8080`. Le premier démarrage attend que PostgreSQL soit prêt avant d'appliquer `database/init.sql` via le volume initialisé. **Renommer `DB_NAME` sur un volume existant ne recrée pas la base** : il faut soit conserver le nom d'origine, soit repartir d'un volume vide avec `docker compose down -v`. Pour arrêter la stack : `docker compose down`.
 
-Les ports RMI et CORBA restent internes au réseau Docker `chat-llm`. La Gateway résout l'Auth Service par son nom de service et l'endpoint RMI annoncé (`java.rmi.server.hostname`) est `auth-service`. Le Model Service écoute sur un endpoint CORBA fixe (`0.0.0.0:<CORBA_PORT>`) et la Gateway utilise la référence `corbaloc:iiop:model-service:<CORBA_PORT>/ModelService`, sans Naming Service. Les stubs Java et Python sont générés dans les images depuis `contracts/model-service.idl`, et le jar partagé `contracts/auth-api` est installé lors du build.
+Les ports RMI et CORBA restent internes au réseau Docker `bavard`. La Gateway résout l'Auth Service par son nom de service et l'endpoint RMI annoncé (`java.rmi.server.hostname`) est `auth-service`. Le Model Service écoute sur un endpoint CORBA fixe (`0.0.0.0:<CORBA_PORT>`) et la Gateway utilise la référence `corbaloc:iiop:model-service:<CORBA_PORT>/ModelService`, sans Naming Service. Les stubs Java et Python sont générés dans les images depuis `contracts/model-service.idl`, et le jar partagé `contracts/auth-api` est installé lors du build.
 
 `VITE_API_BASE_URL` est intégré au bundle du frontend au moment du build : il est construit depuis `GATEWAY_PORT` (par défaut `http://localhost:8080`). Si `FRONTEND_PORT` ou `GATEWAY_PORT` change, adapter `CORS_ALLOWED_ORIGIN` dans `.env` pour qu'il corresponde à l'URL réellement utilisée dans le navigateur. Les services ne lisent pas de fichier `.env` dans leurs images : Compose injecte les variables depuis le `.env` racine, ce qui évite d'embarquer des secrets.
 
@@ -216,7 +216,7 @@ mvn -f contracts/auth-api/pom.xml install
 Scénario de vérification manuelle après le lancement complet :
 
 1. `GET http://localhost:8080/api/chats` sans en-tête → **401** `INVALID_TOKEN` (le filtre JWT protège bien la route).
-2. `POST /api/auth/register` avec un nouvel email → **201** et un token ; vérifier la ligne dans `"user"` via `docker compose -f database/docker-compose.yml exec postgres psql -U chat_user -d chat_llm -c 'SELECT id, username, email FROM "user";'` (le mot `user` est réservé, d'où les guillemets).
+2. `POST /api/auth/register` avec un nouvel email → **201** et un token ; vérifier la ligne dans `"user"` via `docker compose -f database/docker-compose.yml exec postgres psql -U chat_user -d bavard -c 'SELECT id, username, email FROM "user";'` (le mot `user` est réservé, d'où les guillemets).
 3. `POST /api/auth/login` avec le même email et un mauvais mot de passe → **401** `INVALID_CREDENTIALS`.
 4. `GET /api/chats` avec le token avant tout envoi → aucun chat n'est créé par le bouton « Nouveau chat » du frontend.
 5. `POST /api/chats` avec `{ "content": "Bonjour" }` → **201** avec un chat dont le `title` est généré depuis le premier message et les messages `user`/`assistant` ; `GET /api/chats` liste alors ce chat.

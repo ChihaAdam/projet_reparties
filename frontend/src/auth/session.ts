@@ -4,7 +4,7 @@ export type Session = {
   username: string;
 };
 
-const STORAGE_KEY = 'chat-llm-session';
+const STORAGE_KEY = 'bavard-session';
 export const UNAUTHORIZED_EVENT = 'auth:unauthorized';
 
 export function readSession(): Session | null {
