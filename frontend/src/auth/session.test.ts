@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearSession, readSession, saveSession } from './session';
 
-const storageKey = 'chat-llm-session';
+const storageKey = 'bavard-session';
 
 describe('session', () => {
   beforeEach(() => {

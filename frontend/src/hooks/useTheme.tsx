@@ -10,7 +10,7 @@ import {
 
 export type Theme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'chat-llm-theme';
+export const THEME_STORAGE_KEY = 'bavard-theme';
 
 type ThemeContextValue = {
   theme: Theme;
