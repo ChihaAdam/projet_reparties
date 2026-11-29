@@ -1,40 +1,36 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSession, readSession, saveSession } from './session';
-
-const storageKey = 'bavard-session';
+import { clearSession, isSession, readSession, saveSession } from './session';
 
 describe('session', () => {
   beforeEach(() => {
+    clearSession();
     window.localStorage.clear();
   });
 
-  it('renvoie null lorsqu aucune session est stockee', () => {
+  it('renvoie null lorsqu aucune session est en memoire', () => {
     expect(readSession()).toBeNull();
   });
 
-  it('lit une session valide', () => {
-    const session = { token: 'token', userId: 1, username: 'alice' };
+  it('lit une session valide en memoire', () => {
+    const session = { accessToken: 'token', userId: 1, username: 'alice' };
     saveSession(session);
 
     expect(readSession()).toEqual(session);
   });
 
-  it('supprime une session corrompue', () => {
-    window.localStorage.setItem(storageKey, '{invalid');
+  it('n utilise pas le localStorage pour persister la session', () => {
+    saveSession({ accessToken: 'token', userId: 1, username: 'alice' });
 
-    expect(readSession()).toBeNull();
-    expect(window.localStorage.getItem(storageKey)).toBeNull();
+    expect(window.localStorage.getItem('bavard-session')).toBeNull();
   });
 
-  it('supprime une session incomplette', () => {
-    window.localStorage.setItem(storageKey, JSON.stringify({ token: 'token' }));
-
-    expect(readSession()).toBeNull();
-    expect(window.localStorage.getItem(storageKey)).toBeNull();
+  it('valide la forme de session', () => {
+    expect(isSession({ accessToken: 'token', userId: 1, username: 'alice' })).toBe(true);
+    expect(isSession({ token: 'token', userId: 1, username: 'alice' })).toBe(false);
   });
 
   it('efface une session existante', () => {
-    saveSession({ token: 'token', userId: 1, username: 'alice' });
+    saveSession({ accessToken: 'token', userId: 1, username: 'alice' });
 
     clearSession();
 

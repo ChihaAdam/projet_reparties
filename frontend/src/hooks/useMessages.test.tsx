@@ -3,10 +3,20 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
-import { saveSession } from '../auth/session';
+import { clearSession } from '../auth/session';
+import { authService } from '../services/authService';
 import { chatService, type Message } from '../services/chatService';
 import { AuthProvider } from './useAuth';
 import { useMessages } from './useMessages';
+
+vi.mock('../services/authService', () => ({
+  authService: {
+    login: vi.fn(),
+    register: vi.fn(),
+    refresh: vi.fn(),
+    logout: vi.fn(),
+  },
+}));
 
 vi.mock('../services/chatService', () => ({
   chatService: {
@@ -20,6 +30,8 @@ vi.mock('../services/chatService', () => ({
 const getMock = vi.mocked(chatService.getChat);
 const startMock = vi.mocked(chatService.startChat);
 const sendMock = vi.mocked(chatService.sendMessage);
+const refreshMock = vi.mocked(authService.refresh);
+const session = { accessToken: 'token', userId: 1, username: 'alice' };
 
 function createWrapper(queryClient?: QueryClient) {
   const client = queryClient ?? new QueryClient({
@@ -51,10 +63,12 @@ const assistantMessage: Message = {
 describe('useMessages', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    saveSession({ token: 'token', userId: 1, username: 'alice' });
+    clearSession();
     getMock.mockReset();
     startMock.mockReset();
     sendMock.mockReset();
+    refreshMock.mockReset();
+    refreshMock.mockResolvedValue(session);
   });
 
   it('charge les messages du chat selectionne', async () => {
@@ -124,6 +138,8 @@ describe('useMessages', () => {
 
     expect(getMock).not.toHaveBeenCalled();
 
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
+
     act(() => {
       result.current.sendMessage('Bonjour');
     });
@@ -132,9 +148,9 @@ describe('useMessages', () => {
     expect(startMock).toHaveBeenCalledWith('Bonjour');
     expect(sendMock).not.toHaveBeenCalled();
     expect(onChatCreated).toHaveBeenCalledWith(firstChat);
-    expect(queryClient.getQueryData(['chats', 1])).toEqual([
+    await waitFor(() => expect(queryClient.getQueryData(['chats', 1])).toEqual([
       { id: 5, title: 'Titre genere', createdAt: 1000 },
-    ]);
+    ]));
     expect(queryClient.getQueryData(['chats', 1, 5, 'messages'])).toEqual(firstChat);
   });
 

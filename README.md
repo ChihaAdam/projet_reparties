@@ -15,7 +15,7 @@ API Gateway (Java 8, JAX-RS + Jersey)
        └── CORBA ─────► Model Service (Python, NVIDIA NIM) ────┘
 ```
 
-Le frontend ne parle qu'à la Gateway. La Gateway vérifie les tokens JWT via l'Auth Service (RMI) et envoie les chats au Model Service (CORBA). Les deux services backend accèdent à PostgreSQL. L'Auth Service est le seul à connaître le secret JWT : il signe les tokens et vérifie ceux que la Gateway lui transmet via RMI.
+Le frontend ne parle qu'à la Gateway. La Gateway vérifie les access tokens JWT via l'Auth Service (RMI) et envoie les chats au Model Service (CORBA). Les deux services backend accèdent à PostgreSQL. L'Auth Service est le seul à connaître le secret JWT : il signe les access/refresh tokens et vérifie ceux que la Gateway lui transmet via RMI. Le refresh token est stateless (JWT) et stocké dans un cookie `HttpOnly` géré par la Gateway.
 
 ## Structure du dépôt
 
@@ -168,20 +168,18 @@ Toutes les routes sont préfixées par `/api`. Le contrat complet (corps, statut
 ```bash
 BASE=http://localhost:8080
 
-# Inscription (201) : {"token":"...","userId":1,"username":"alice"}
-curl -i -X POST "$BASE/api/auth/register" \
+# Inscription (201) : {"accessToken":"...","userId":1,"username":"alice"} + cookie refresh
+curl -i -c cookies.txt -X POST "$BASE/api/auth/register" \
   -H 'Content-Type: application/json' \
   -d '{"username":"alice","email":"alice@example.com","password":"motdepasse123"}'
 
 # Connexion (200) : même forme de réponse
-curl -i -X POST "$BASE/api/auth/login" \
+curl -i -c cookies.txt -X POST "$BASE/api/auth/login" \
   -H 'Content-Type: application/json' \
   -d '{"email":"alice@example.com","password":"motdepasse123"}'
 
-# Copier le token renvoyé puis, avec jq :
-TOKEN=$(curl -s -X POST "$BASE/api/auth/login" \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"alice@example.com","password":"motdepasse123"}' | jq -r '.token')
+# Refresh (200) : utilise le cookie refresh HttpOnly
+TOKEN=$(curl -s -b cookies.txt -c cookies.txt -X POST "$BASE/api/auth/refresh" | jq -r '.accessToken')
 AUTH="Authorization: Bearer $TOKEN"
 
 # Liste des chats (200)

@@ -29,7 +29,8 @@ public final class AuthServer {
         AuthServiceImpl implementation = new AuthServiceImpl(
                 new JdbcUserRepository(connections),
                 new PasswordHasher(config.getBcryptRounds()),
-                new TokenService(config.getJwtSecret(), config.getJwtExpirationSeconds())
+                new TokenService(config.getJwtSecret(), config.getJwtExpirationSeconds(),
+                        config.getJwtRefreshExpirationSeconds())
         );
         try {
             Registry registry = LocateRegistry.createRegistry(config.getRmiPort());

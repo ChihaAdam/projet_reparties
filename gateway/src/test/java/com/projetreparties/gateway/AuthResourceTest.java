@@ -1,5 +1,7 @@
 package com.projetreparties.gateway;
 
+import com.projetreparties.gateway.auth.RefreshCookie;
+import com.projetreparties.gateway.config.GatewayConfig;
 import com.projetreparties.gateway.dto.AuthResponse;
 import com.projetreparties.gateway.dto.LoginRequest;
 import com.projetreparties.gateway.dto.RegisterRequest;
@@ -14,7 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AuthResourceTest {
-    private final AuthResource resource = new AuthResource(new FakeAuthClient());
+    private final GatewayConfig config = new GatewayConfig(8080, "localhost", 1099,
+            "corbaloc:iiop:localhost:2809/ModelService", "http://localhost:5173", 604800L, false);
+    private final AuthResource resource = new AuthResource(new FakeAuthClient(), config);
 
     @Test
     void registerValideRenvoie201EtSession() {
@@ -22,7 +26,10 @@ class AuthResourceTest {
 
         assertEquals(201, response.getStatus());
         AuthResponse body = (AuthResponse) response.getEntity();
-        assertEquals("signed-token", body.getToken());
+        assertEquals("signed-access-token", body.getAccessToken());
+        String setCookie = response.getHeaderString("Set-Cookie");
+        assertEquals(true, setCookie.contains(RefreshCookie.NAME + "=signed-refresh-token"));
+        assertEquals(true, setCookie.contains("HttpOnly"));
         assertEquals(7L, body.getUserId());
         assertEquals("alice", body.getUsername());
     }
@@ -54,7 +61,31 @@ class AuthResourceTest {
         request.setEmail("alice@example.com");
         request.setPassword("motdepasse123");
 
-        assertEquals(200, resource.login(request).getStatus());
+        Response response = resource.login(request);
+        assertEquals(200, response.getStatus());
+        assertEquals(true, response.getHeaderString("Set-Cookie").contains(RefreshCookie.NAME + "=signed-refresh-token"));
+    }
+
+    @Test
+    void refreshAvecCookieValideRenvoieNouveauAccessToken() {
+        Response response = resource.refresh("signed-refresh-token");
+
+        assertEquals(200, response.getStatus());
+        AuthResponse body = (AuthResponse) response.getEntity();
+        assertEquals("new-access-token", body.getAccessToken());
+    }
+
+    @Test
+    void refreshInvalideNettoieLeCookie() {
+        ApiException exception = assertThrows(ApiException.class, () -> resource.refresh(null));
+        assertEquals(401, exception.getStatus());
+    }
+
+    @Test
+    void logoutNettoieLeCookie() {
+        Response response = resource.logout();
+        assertEquals(204, response.getStatus());
+        assertEquals(true, response.getHeaderString("Set-Cookie").contains("Max-Age=0"));
     }
 
     @Test

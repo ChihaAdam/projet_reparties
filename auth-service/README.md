@@ -33,9 +33,10 @@ Le service crée le registre RMI sur `RMI_PORT` et y lie l'implémentation sous 
 | --- | --- |
 | `register(username, email, password)` | Valide les champs, hache le mot de passe avec bcrypt, insère l'utilisateur et renvoie un `Session` |
 | `login(email, password)` | Vérifie le hash bcrypt et renvoie un `Session` |
-| `verifyToken(token)` | Vérifie la signature HS256 et l'expiration, renvoie l'`userId` |
+| `refresh(refreshToken)` | Vérifie le refresh token et renvoie un nouveau `Session` avec un nouvel access token |
+| `verifyToken(token)` | Vérifie la signature HS256, l'expiration et le type `access`, renvoie l'`userId` |
 
-Le `Session` contient `token`, `userId` et `username`. Le token JWT contient `sub` (identifiant), `iat` et `exp` ; il est signé en HS256 avec `JWT_SECRET`. Aucun secret n'est journalisé.
+Le `Session` contient `accessToken`, `refreshToken`, `userId` et `username`. Les tokens JWT contiennent `sub`, `type` (`access` ou `refresh`), `username`, `iat` et `exp`; ils sont signés en HS256 avec `JWT_SECRET`. Les tokens sont stateless (aucun stockage en base). Aucun secret n'est journalisé.
 
 ## Validation et codes d'erreur
 

@@ -32,8 +32,10 @@ class AuthServiceImplTest {
 
         assertEquals(1L, session.getUserId());
         assertEquals("alice", session.getUsername());
-        assertFalse(session.getToken().isEmpty());
-        assertEquals(session.getUserId(), service.verifyToken(session.getToken()));
+        assertFalse(session.getAccessToken().isEmpty());
+        assertFalse(session.getRefreshToken().isEmpty());
+        assertEquals(session.getUserId(), service.verifyToken(session.getAccessToken()));
+        assertEquals(session.getUserId(), service.refresh(session.getRefreshToken()).getUserId());
     }
 
     @Test
@@ -88,6 +90,28 @@ class AuthServiceImplTest {
         assertEquals("INVALID_CREDENTIALS", unknownEmail.getCode());
         assertEquals("INVALID_CREDENTIALS", wrongPassword.getCode());
         assertEquals(unknownEmail.getMessage(), wrongPassword.getMessage());
+    }
+
+    @Test
+    void refreshIssuesNewAccessToken() throws Exception {
+        Session registered = service.register("alice", "alice@example.com", "password123");
+
+        Session refreshed = service.refresh(registered.getRefreshToken());
+
+        assertEquals(registered.getUserId(), refreshed.getUserId());
+        assertEquals("alice", refreshed.getUsername());
+        assertEquals(registered.getUserId(), service.verifyToken(refreshed.getAccessToken()));
+        assertEquals(registered.getRefreshToken(), refreshed.getRefreshToken());
+    }
+
+    @Test
+    void accessTokenCannotBeUsedAsRefreshToken() throws Exception {
+        Session registered = service.register("alice", "alice@example.com", "password123");
+
+        AuthException error = assertThrows(AuthException.class,
+                () -> service.refresh(registered.getAccessToken()));
+
+        assertEquals("INVALID_TOKEN", error.getCode());
     }
 
     @Test

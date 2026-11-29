@@ -16,7 +16,7 @@ describe('authService', () => {
   });
 
   it('envoie les champs d inscription a la gateway', async () => {
-    const session = { token: 'token', userId: 1, username: 'alice' };
+    const session = { accessToken: 'token', userId: 1, username: 'alice' };
     postMock.mockResolvedValue({ data: session });
 
     const result = await authService.register({
@@ -34,7 +34,7 @@ describe('authService', () => {
   });
 
   it('envoie les identifiants de connexion a la gateway', async () => {
-    const session = { token: 'token', userId: 1, username: 'alice' };
+    const session = { accessToken: 'token', userId: 1, username: 'alice' };
     postMock.mockResolvedValue({ data: session });
 
     await authService.login({ email: 'alice@example.com', password: 'motdepasse123' });

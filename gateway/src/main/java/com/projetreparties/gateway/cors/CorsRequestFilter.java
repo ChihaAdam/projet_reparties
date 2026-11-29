@@ -36,6 +36,7 @@ public class CorsRequestFilter implements ContainerRequestFilter {
                 .header("Access-Control-Allow-Origin", CorsSupport.headerValue(allowedOrigin))
                 .header("Access-Control-Allow-Methods", ALLOWED_METHODS)
                 .header("Access-Control-Allow-Headers", ALLOWED_HEADERS)
+                .header("Access-Control-Allow-Credentials", "true")
                 .header("Access-Control-Max-Age", "3600")
                 .build());
     }

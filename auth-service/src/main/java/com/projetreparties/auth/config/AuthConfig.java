@@ -10,12 +10,14 @@ public final class AuthConfig {
     private final String dbPassword;
     private final String jwtSecret;
     private final long jwtExpirationSeconds;
+    private final long jwtRefreshExpirationSeconds;
     private final String rmiHost;
     private final int rmiPort;
     private final int bcryptRounds;
 
     public AuthConfig(String dbHost, int dbPort, String dbName, String dbUser, String dbPassword,
-                      String jwtSecret, long jwtExpirationSeconds, String rmiHost, int rmiPort, int bcryptRounds) {
+                      String jwtSecret, long jwtExpirationSeconds, long jwtRefreshExpirationSeconds,
+                      String rmiHost, int rmiPort, int bcryptRounds) {
         requireText(dbHost, "DB_HOST");
         requirePort(dbPort, "DB_PORT");
         requireText(dbName, "DB_NAME");
@@ -26,6 +28,9 @@ public final class AuthConfig {
         }
         if (jwtExpirationSeconds <= 0) {
             throw new IllegalArgumentException("JWT_EXPIRATION_SECONDS doit être positif");
+        }
+        if (jwtRefreshExpirationSeconds <= 0) {
+            throw new IllegalArgumentException("JWT_REFRESH_EXPIRATION_SECONDS doit être positif");
         }
         requireText(rmiHost, "RMI_HOST");
         requirePort(rmiPort, "RMI_PORT");
@@ -39,6 +44,7 @@ public final class AuthConfig {
         this.dbPassword = dbPassword;
         this.jwtSecret = jwtSecret;
         this.jwtExpirationSeconds = jwtExpirationSeconds;
+        this.jwtRefreshExpirationSeconds = jwtRefreshExpirationSeconds;
         this.rmiHost = rmiHost;
         this.rmiPort = rmiPort;
         this.bcryptRounds = bcryptRounds;
@@ -53,7 +59,8 @@ public final class AuthConfig {
                 required("DB_USER"),
                 required("DB_PASSWORD"),
                 required("JWT_SECRET"),
-                Long.parseLong(value("JWT_EXPIRATION_SECONDS", "3600")),
+                Long.parseLong(value("JWT_EXPIRATION_SECONDS", "900")),
+                Long.parseLong(value("JWT_REFRESH_EXPIRATION_SECONDS", "604800")),
                 value("RMI_HOST", "127.0.0.1"),
                 Integer.parseInt(value("RMI_PORT", "1099")),
                 Integer.parseInt(value("BCRYPT_ROUNDS", "12"))
@@ -114,6 +121,10 @@ public final class AuthConfig {
 
     public long getJwtExpirationSeconds() {
         return jwtExpirationSeconds;
+    }
+
+    public long getJwtRefreshExpirationSeconds() {
+        return jwtRefreshExpirationSeconds;
     }
 
     public String getRmiHost() {

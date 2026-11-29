@@ -7,5 +7,7 @@ public interface AuthClient {
 
     Session login(String email, String password);
 
+    Session refresh(String refreshToken);
+
     long verifyToken(String token);
 }
