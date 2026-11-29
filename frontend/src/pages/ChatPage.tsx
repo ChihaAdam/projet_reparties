@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChatConversation } from '../components/ChatConversation';
 import { ChatSidebar } from '../components/ChatSidebar';
@@ -10,11 +11,49 @@ export function ChatPage() {
   const chatId = parseChatId(chatIdParam);
   const navigate = useNavigate();
   const { session, logout } = useAuth();
-  const { chats, createChat, isCreating, error: createError } = useChats();
-  const { messages, pendingContent, waiting, error: chatError, sendMessage } = useMessages(chatId);
+  const { chats, isLoading: chatsLoading, isFetched: chatsFetched, createChat, isCreating, error: createError } = useChats();
+  const { messages, isLoading: messagesLoading, pendingContent, waiting, error: chatError, sendMessage } = useMessages(chatId);
   const activeChat = chats.find((chat) => chat.id === chatId);
+  const autoCreateStarted = useRef(false);
+
+  useEffect(() => {
+    if (!chatsFetched || chatId !== null) {
+      return;
+    }
+
+    if (chats.length > 0) {
+      navigate(`/app/chats/${chats[0].id}`, { replace: true });
+      return;
+    }
+
+    if (autoCreateStarted.current || isCreating) {
+      return;
+    }
+
+    autoCreateStarted.current = true;
+    void createChat()
+      .then((chat) => {
+        navigate(`/app/chats/${chat.id}`, { replace: true });
+      })
+      .catch(() => {
+        autoCreateStarted.current = false;
+      });
+  }, [chatId, chats, chatsFetched, createChat, isCreating, navigate]);
+
+  const isCurrentChatEmpty =
+    chatId !== null &&
+    !messagesLoading &&
+    !waiting &&
+    pendingContent === null &&
+    messages.length === 0;
+
+  const canCreateChat = !chatsLoading && !isCreating && !isCurrentChatEmpty;
 
   const handleCreateChat = async () => {
+    if (!canCreateChat) {
+      return;
+    }
+
     const chat = await createChat().catch(() => null);
 
     if (chat) {
@@ -36,6 +75,7 @@ export function ChatPage() {
         onCreateChat={handleCreateChat}
         onLogout={handleLogout}
         isCreating={isCreating}
+        canCreateChat={canCreateChat}
         error={createError}
       />
       <ChatConversation

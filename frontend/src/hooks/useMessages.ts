@@ -38,6 +38,7 @@ export function useMessages(chatId: number | null) {
 
   return {
     messages: messagesQuery.data ?? [],
+    isLoading: messagesQuery.isLoading,
     pendingContent,
     waiting: sendMutation.isPending,
     error: messagesQuery.error ?? sendMutation.error,

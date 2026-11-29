@@ -11,6 +11,7 @@ type ChatSidebarProps = {
   onCreateChat: () => void;
   onLogout: () => void;
   isCreating: boolean;
+  canCreateChat: boolean;
   error: unknown;
 };
 
@@ -21,6 +22,7 @@ export function ChatSidebar({
   onCreateChat,
   onLogout,
   isCreating,
+  canCreateChat,
   error,
 }: ChatSidebarProps) {
   return (
@@ -37,7 +39,8 @@ export function ChatSidebar({
         <button
           type="button"
           onClick={onCreateChat}
-          disabled={isCreating}
+          disabled={!canCreateChat}
+          title={!canCreateChat && !isCreating ? 'Envoyez un message dans le chat actuel avant d’en créer un nouveau.' : undefined}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-gradient px-4 py-2.5 text-sm font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60 dark:text-navy"
         >
           <MessageSquarePlus size={16} strokeWidth={2} />
