@@ -51,15 +51,17 @@ Voir `.env.example` pour la description courte de chaque variable.
 
 | Méthode et chemin | Auth | Traitement |
 | --- | --- | --- |
-| `POST /api/auth/register` | non | RMI `AuthService.register` |
-| `POST /api/auth/login` | non | RMI `AuthService.login` |
+| `POST /api/auth/register` | non | RMI `AuthService.register`, pose le cookie refresh HttpOnly, renvoie un access token |
+| `POST /api/auth/login` | non | RMI `AuthService.login`, pose le cookie refresh HttpOnly, renvoie un access token |
+| `POST /api/auth/refresh` | non | RMI `AuthService.refresh` via cookie refresh, renvoie un nouvel access token |
+| `POST /api/auth/logout` | non | Supprime le cookie refresh |
 | `GET /api/chats` | oui | CORBA `list_chats` |
 | `POST /api/chats` | oui | CORBA `send_first_message` : crée le chat avec un titre généré et envoie le premier message |
 | `GET /api/chats/{chatId}` | oui | CORBA `get_chat` |
 | `POST /api/chats/{chatId}/messages` | oui | CORBA `send_message` |
 
-Aucun chat n'est créé par un simple clic sur « Nouveau chat » : seule la route `POST /api/chats` avec un premier message persiste le chat. Les routes protégées portent `@Authenticated` : le filtre lit `Authorization: Bearer <token>`, appelle `AuthService.verifyToken(token)` via RMI et place l'`userId` dans le `SecurityContext`. CORS et erreurs sont traités par des filtres et fournisseurs JAX-RS.
+Aucun chat n'est créé par un simple clic sur « Nouveau chat » : seule la route `POST /api/chats` avec un premier message persiste le chat. Les routes protégées portent `@Authenticated` : le filtre lit `Authorization: Bearer <accessToken>`, appelle `AuthService.verifyToken(token)` via RMI et place l'`userId` dans le `SecurityContext`. Le refresh token est un JWT stateless stocké dans un cookie `HttpOnly` (`bavard_refresh`, `SameSite=Strict`, `Path=/api/auth`) et n'est pas persisté en base. CORS et erreurs sont traités par des filtres et fournisseurs JAX-RS.
 
 ## Erreurs et CORS
 
-Toutes les erreurs utilisent `{ "error": { "code": "...", "message": "..." } }`. Les codes `AuthException` et `ModelException` sont traduits selon le tableau de `contracts/rest-api.md` ; les codes inconnus deviennent `INTERNAL_ERROR` (500) sans exposer le message interne. CORS autorise `GET`, `POST`, `OPTIONS` avec `Content-Type` et `Authorization`, uniquement depuis `CORS_ALLOWED_ORIGIN` ; les requêtes `OPTIONS` correspondantes reçoivent une réponse 204 sans atteindre le filtre JWT.
+Toutes les erreurs utilisent `{ "error": { "code": "...", "message": "..." } }`. Les codes `AuthException` et `ModelException` sont traduits selon le tableau de `contracts/rest-api.md` ; les codes inconnus deviennent `INTERNAL_ERROR` (500) sans exposer le message interne. CORS autorise `GET`, `POST`, `OPTIONS` avec `Content-Type` et `Authorization`, uniquement depuis `CORS_ALLOWED_ORIGIN`, avec `Access-Control-Allow-Credentials: true` ; les requêtes `OPTIONS` correspondantes reçoivent une réponse 204 sans atteindre le filtre JWT.

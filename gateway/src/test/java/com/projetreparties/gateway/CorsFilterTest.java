@@ -32,6 +32,7 @@ class CorsFilterTest {
         assertEquals(204, captor.getValue().getStatus());
         assertEquals("http://localhost:5173", captor.getValue().getHeaderString("Access-Control-Allow-Origin"));
         assertEquals("GET, POST, OPTIONS", captor.getValue().getHeaderString("Access-Control-Allow-Methods"));
+        assertEquals("true", captor.getValue().getHeaderString("Access-Control-Allow-Credentials"));
     }
 
     @Test
@@ -57,5 +58,6 @@ class CorsFilterTest {
 
         assertEquals("http://localhost:5173", headers.getFirst("Access-Control-Allow-Origin"));
         assertEquals("Content-Type, Authorization", headers.getFirst("Access-Control-Allow-Headers"));
+        assertEquals("true", headers.getFirst("Access-Control-Allow-Credentials"));
     }
 }

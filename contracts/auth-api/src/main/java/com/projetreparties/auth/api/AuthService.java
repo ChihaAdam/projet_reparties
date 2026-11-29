@@ -10,5 +10,7 @@ public interface AuthService extends Remote {
 
     Session login(String email, String password) throws RemoteException, AuthException;
 
+    Session refresh(String refreshToken) throws RemoteException, AuthException;
+
     long verifyToken(String token) throws RemoteException, AuthException;
 }

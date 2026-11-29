@@ -41,6 +41,7 @@ class TokenServiceTest {
         long now = System.currentTimeMillis();
         String token = Jwts.builder()
                 .setSubject("42")
+                .claim("type", "access")
                 .setIssuedAt(new Date(now - 60000L))
                 .setExpiration(new Date(now - 1000L))
                 .signWith(key, SignatureAlgorithm.HS256)
@@ -49,6 +50,18 @@ class TokenServiceTest {
         AuthException error = assertThrows(AuthException.class, () -> service.verify(token));
 
         assertEquals("TOKEN_EXPIRED", error.getCode());
+    }
+
+    @Test
+    void refreshTokenCarriesIdentityAndIsNotAnAccessToken() throws AuthException {
+        String refreshToken = service.issueRefreshToken(42L, "alice");
+
+        assertEquals(42L, service.verifyRefreshToken(refreshToken));
+        assertEquals("alice", service.verifyRefreshIdentity(refreshToken).getUsername());
+        assertEquals("INVALID_TOKEN", assertThrows(AuthException.class,
+                () -> service.verifyAccessToken(refreshToken)).getCode());
+        assertEquals("INVALID_TOKEN", assertThrows(AuthException.class,
+                () -> service.verifyRefreshToken(service.issueAccessToken(42L, "alice"))).getCode());
     }
 
     @Test

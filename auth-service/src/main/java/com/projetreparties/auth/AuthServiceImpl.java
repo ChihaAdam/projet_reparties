@@ -30,7 +30,12 @@ public final class AuthServiceImpl implements AuthService {
         Validation.registrationPassword(password);
         try {
             long userId = users.insert(validatedUsername, validatedEmail, passwordHasher.hash(password));
-            return new Session(tokenService.issue(userId), userId, validatedUsername);
+            return new Session(
+                    tokenService.issueAccessToken(userId, validatedUsername),
+                    tokenService.issueRefreshToken(userId, validatedUsername),
+                    userId,
+                    validatedUsername
+            );
         } catch (DuplicateUserException e) {
             if ("email".equals(e.getField())) {
                 throw new AuthException("EMAIL_ALREADY_EXISTS", "Email déjà utilisé");
@@ -51,14 +56,30 @@ public final class AuthServiceImpl implements AuthService {
                 throw new AuthException("INVALID_CREDENTIALS", "Email ou mot de passe incorrect");
             }
             StoredUser user = found.get();
-            return new Session(tokenService.issue(user.getId()), user.getId(), user.getUsername());
+            return new Session(
+                    tokenService.issueAccessToken(user.getId(), user.getUsername()),
+                    tokenService.issueRefreshToken(user.getId(), user.getUsername()),
+                    user.getId(),
+                    user.getUsername()
+            );
         } catch (SQLException e) {
             throw new AuthException("INTERNAL_ERROR", "Erreur interne du service d'authentification");
         }
     }
 
     @Override
+    public Session refresh(String refreshToken) throws AuthException {
+        TokenService.Identity identity = tokenService.verifyRefreshIdentity(refreshToken);
+        return new Session(
+                tokenService.issueAccessToken(identity.getUserId(), identity.getUsername()),
+                refreshToken,
+                identity.getUserId(),
+                identity.getUsername()
+        );
+    }
+
+    @Override
     public long verifyToken(String token) throws AuthException {
-        return tokenService.verify(token);
+        return tokenService.verifyAccessToken(token);
     }
 }

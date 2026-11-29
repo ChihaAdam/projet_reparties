@@ -2,7 +2,7 @@
 
 Base de chemin : `/api`. Corps et réponses en `application/json; charset=UTF-8`.
 
-Toutes les routes sauf `/auth/register` et `/auth/login` exigent l'en-tête `Authorization: Bearer <token>`. La Gateway appelle `AuthService.verifyToken(token)` via RMI ; le token signé et vérifié par l'Auth Service, la Gateway ne connaît pas le secret JWT.
+Toutes les routes sauf `/auth/register`, `/auth/login`, `/auth/refresh` et `/auth/logout` exigent l'en-tête `Authorization: Bearer <accessToken>`. La Gateway appelle `AuthService.verifyToken(token)` via RMI ; le token signé et vérifié par l'Auth Service, la Gateway ne connaît pas le secret JWT. Le refresh token est un JWT stateless posé par la Gateway dans un cookie `HttpOnly` et n'est jamais stocké côté frontend.
 
 ## Format d'erreur
 
@@ -51,7 +51,7 @@ Validation : `username` de 3 à 50 caractères, `email` au format `xxx@yyy.zz`, 
 
 | Statut | Réponse |
 | --- | --- |
-| 201 | `{ "token": "...", "userId": 1, "username": "alice" }` |
+| 201 | `{ "accessToken": "...", "userId": 1, "username": "alice" }` + cookie `bavard_refresh` (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`) |
 | 400 | `VALIDATION_ERROR` |
 | 409 | `EMAIL_ALREADY_EXISTS` |
 | 500 | `INTERNAL_ERROR` |
@@ -66,7 +66,25 @@ Corps :
 
 | Statut | Réponse |
 | --- | --- |
-| 200 | `{ "token": "...", "userId": 1, "username": "alice" }` |
+| 200 | `{ "accessToken": "...", "userId": 1, "username": "alice" }` + cookie `bavard_refresh` |
+
+### `POST /api/auth/refresh`
+
+Pas de corps. La Gateway lit le cookie `bavard_refresh`, appelle `AuthService.refresh(refreshToken)` via RMI, puis renvoie un nouvel access token. Le refresh token reste valide tant qu'il n'est pas expiré (stateless).
+
+| Statut | Réponse |
+| --- | --- |
+| 200 | `{ "accessToken": "...", "userId": 1, "username": "alice" }` + cookie `bavard_refresh` |
+| 401 | `INVALID_TOKEN` ou `TOKEN_EXPIRED` (cookie nettoyé) |
+| 500 | `INTERNAL_ERROR` |
+
+### `POST /api/auth/logout`
+
+Pas de corps. La Gateway nettoie le cookie refresh.
+
+| Statut | Réponse |
+| --- | --- |
+| 204 | cookie `bavard_refresh` supprimé |
 | 400 | `VALIDATION_ERROR` |
 | 401 | `INVALID_CREDENTIALS` |
 | 500 | `INTERNAL_ERROR` |
@@ -125,4 +143,4 @@ Il n'y a pas d'endpoint de streaming ni de polling : la réponse du LLM est renv
 
 ## CORS
 
-Origine autorisée lue depuis la configuration de la Gateway. Méthodes autorisées : `GET`, `POST`, `OPTIONS`. En-têtes autorisés : `Content-Type`, `Authorization`.
+Origine autorisée lue depuis la configuration de la Gateway. Méthodes autorisées : `GET`, `POST`, `OPTIONS`. En-têtes autorisés : `Content-Type`, `Authorization`. `Access-Control-Allow-Credentials: true` est renvoyé pour permettre l'envoi du cookie refresh.

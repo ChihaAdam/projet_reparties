@@ -3,10 +3,20 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
-import { saveSession } from '../auth/session';
+import { clearSession } from '../auth/session';
+import { authService } from '../services/authService';
 import { chatService } from '../services/chatService';
 import { AuthProvider } from './useAuth';
 import { useChats } from './useChats';
+
+vi.mock('../services/authService', () => ({
+  authService: {
+    login: vi.fn(),
+    register: vi.fn(),
+    refresh: vi.fn(),
+    logout: vi.fn(),
+  },
+}));
 
 vi.mock('../services/chatService', () => ({
   chatService: {
@@ -18,6 +28,8 @@ vi.mock('../services/chatService', () => ({
 }));
 
 const listMock = vi.mocked(chatService.listChats);
+const refreshMock = vi.mocked(authService.refresh);
+const session = { accessToken: 'token', userId: 1, username: 'alice' };
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -39,8 +51,10 @@ const existingChat = { id: 1, title: 'Nouveau chat', createdAt: 1000 };
 describe('useChats', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    saveSession({ token: 'token', userId: 1, username: 'alice' });
+    clearSession();
     listMock.mockReset();
+    refreshMock.mockReset();
+    refreshMock.mockResolvedValue(session);
   });
 
   it('charge la liste des chats', async () => {

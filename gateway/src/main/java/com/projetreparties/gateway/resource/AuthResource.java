@@ -1,14 +1,18 @@
 package com.projetreparties.gateway.resource;
 
 import com.projetreparties.auth.api.Session;
+import com.projetreparties.gateway.auth.RefreshCookie;
 import com.projetreparties.gateway.clients.AuthClient;
+import com.projetreparties.gateway.config.GatewayConfig;
 import com.projetreparties.gateway.dto.AuthResponse;
 import com.projetreparties.gateway.dto.LoginRequest;
 import com.projetreparties.gateway.dto.RegisterRequest;
 import com.projetreparties.gateway.error.ApiException;
+import com.projetreparties.gateway.error.ErrorCodes;
 
 import javax.inject.Inject;
 import javax.ws.rs.Consumes;
+import javax.ws.rs.CookieParam;
 import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.Produces;
@@ -23,10 +27,12 @@ public class AuthResource {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final AuthClient authClient;
+    private final GatewayConfig config;
 
     @Inject
-    public AuthResource(AuthClient authClient) {
+    public AuthResource(AuthClient authClient, GatewayConfig config) {
         this.authClient = authClient;
+        this.config = config;
     }
 
     @POST
@@ -48,7 +54,10 @@ public class AuthResource {
             throw ApiException.validation("Le mot de passe doit contenir au moins 8 caractères");
         }
         Session session = authClient.register(username, email, password);
-        return Response.status(Response.Status.CREATED).entity(toResponse(session)).build();
+        return Response.status(Response.Status.CREATED)
+                .header("Set-Cookie", RefreshCookie.setHeader(session.getRefreshToken(), config))
+                .entity(toResponse(session))
+                .build();
     }
 
     @POST
@@ -66,10 +75,56 @@ public class AuthResource {
             throw ApiException.validation("Le mot de passe est obligatoire");
         }
         Session session = authClient.login(email, password);
-        return Response.ok(toResponse(session)).build();
+        return Response.ok(toResponse(session))
+                .header("Set-Cookie", RefreshCookie.setHeader(session.getRefreshToken(), config))
+                .build();
+    }
+
+    @POST
+    @Path("/refresh")
+    public Response refresh(@CookieParam(RefreshCookie.NAME) String refreshToken) {
+        if (refreshToken == null || refreshToken.trim().isEmpty()) {
+            throw new ApiException(401, ErrorCodes.INVALID_TOKEN, "Token manquant ou invalide");
+        }
+        try {
+            Session session = authClient.refresh(refreshToken.trim());
+            return Response.ok(toResponse(session))
+                    .header("Set-Cookie", RefreshCookie.setHeader(session.getRefreshToken(), config))
+                    .build();
+        } catch (ApiException exception) {
+            if (ErrorCodes.INVALID_TOKEN.equals(exception.getCode())
+                    || ErrorCodes.TOKEN_EXPIRED.equals(exception.getCode())) {
+                return Response.status(401)
+                        .header("Set-Cookie", RefreshCookie.clearHeader(config))
+                        .entity(errorBody(exception))
+                        .build();
+            }
+            throw exception;
+        }
+    }
+
+    @POST
+    @Path("/logout")
+    public Response logout() {
+        return Response.noContent()
+                .header("Set-Cookie", RefreshCookie.clearHeader(config))
+                .build();
     }
 
     private AuthResponse toResponse(Session session) {
-        return new AuthResponse(session.getToken(), session.getUserId(), session.getUsername());
+        return new AuthResponse(session.getAccessToken(), session.getUserId(), session.getUsername());
+    }
+
+    private Object errorBody(ApiException exception) {
+        return new java.util.HashMap<String, Object>() {
+            {
+                put("error", new java.util.HashMap<String, Object>() {
+                    {
+                        put("code", exception.getCode());
+                        put("message", exception.getMessage());
+                    }
+                });
+            }
+        };
     }
 }

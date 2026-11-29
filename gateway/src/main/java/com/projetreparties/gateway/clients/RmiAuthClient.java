@@ -49,6 +49,17 @@ public final class RmiAuthClient implements AuthClient {
     }
 
     @Override
+    public Session refresh(String refreshToken) {
+        try {
+            return service().refresh(refreshToken);
+        } catch (AuthException exception) {
+            throw ErrorCodes.auth(exception.getCode(), exception.getMessage());
+        } catch (RemoteException exception) {
+            throw unavailable();
+        }
+    }
+
+    @Override
     public long verifyToken(String token) {
         try {
             return service().verifyToken(token);
