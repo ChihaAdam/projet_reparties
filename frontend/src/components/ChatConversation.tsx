@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { ApiError } from '../api/errors';
 import type { Message, MessageAuthor } from '../services/chatService';
+import { MarkdownContent } from './MarkdownContent';
 import { MessageComposer } from './MessageComposer';
 
 type ChatConversationProps = {
@@ -80,13 +81,17 @@ function MessageBubble({ author, content }: { author: MessageAuthor; content: st
         {isUser ? 'Vous' : 'Assistant'}
       </span>
       <div
-        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
           isUser
             ? 'bg-ink text-cream dark:bg-cream dark:text-navy'
             : 'border border-line bg-surface/90 dark:border-navy-line dark:bg-navy-soft/90'
         }`}
       >
-        {content}
+        {isUser ? (
+          <span className="whitespace-pre-wrap">{content}</span>
+        ) : (
+          <MarkdownContent content={content} />
+        )}
       </div>
     </div>
   );
