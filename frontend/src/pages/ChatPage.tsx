@@ -1,64 +1,43 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChatConversation } from '../components/ChatConversation';
 import { ChatSidebar } from '../components/ChatSidebar';
 import { useAuth } from '../hooks/useAuth';
 import { useChats } from '../hooks/useChats';
 import { useMessages } from '../hooks/useMessages';
+import type { ChatDetail } from '../services/chatService';
 
 export function ChatPage() {
   const { chatId: chatIdParam } = useParams();
-  const chatId = parseChatId(chatIdParam);
+  const isDraft = chatIdParam === 'new';
+  const chatId = isDraft ? null : parseChatId(chatIdParam);
   const navigate = useNavigate();
   const { session, logout } = useAuth();
-  const { chats, isLoading: chatsLoading, isFetched: chatsFetched, createChat, isCreating, error: createError } = useChats();
-  const { messages, isLoading: messagesLoading, pendingContent, waiting, error: chatError, sendMessage } = useMessages(chatId);
+  const { chats, isFetched: chatsFetched } = useChats();
+
+  const handleChatCreated = (chat: ChatDetail) => {
+    navigate(`/app/chats/${chat.id}`, { replace: true });
+  };
+
+  const { messages, pendingContent, waiting, error: chatError, sendMessage } =
+    useMessages(chatId, handleChatCreated);
+
   const activeChat = chats.find((chat) => chat.id === chatId);
-  const autoCreateStarted = useRef(false);
 
   useEffect(() => {
-    if (!chatsFetched || chatId !== null) {
+    if (chatIdParam !== undefined || !chatsFetched) {
       return;
     }
 
-    if (chats.length > 0) {
-      navigate(`/app/chats/${chats[0].id}`, { replace: true });
-      return;
-    }
+    navigate(chats.length > 0 ? `/app/chats/${chats[0].id}` : '/app/chats/new', {
+      replace: true,
+    });
+  }, [chatIdParam, chats, chatsFetched, navigate]);
 
-    if (autoCreateStarted.current || isCreating) {
-      return;
-    }
+  const canCreateChat = !isDraft && !waiting && pendingContent === null;
 
-    autoCreateStarted.current = true;
-    void createChat()
-      .then((chat) => {
-        navigate(`/app/chats/${chat.id}`, { replace: true });
-      })
-      .catch(() => {
-        autoCreateStarted.current = false;
-      });
-  }, [chatId, chats, chatsFetched, createChat, isCreating, navigate]);
-
-  const isCurrentChatEmpty =
-    chatId !== null &&
-    !messagesLoading &&
-    !waiting &&
-    pendingContent === null &&
-    messages.length === 0;
-
-  const canCreateChat = !chatsLoading && !isCreating && !isCurrentChatEmpty;
-
-  const handleCreateChat = async () => {
-    if (!canCreateChat) {
-      return;
-    }
-
-    const chat = await createChat().catch(() => null);
-
-    if (chat) {
-      navigate(`/app/chats/${chat.id}`);
-    }
+  const handleCreateChat = () => {
+    navigate('/app/chats/new');
   };
 
   const handleLogout = () => {
@@ -74,9 +53,7 @@ export function ChatPage() {
         username={session?.username}
         onCreateChat={handleCreateChat}
         onLogout={handleLogout}
-        isCreating={isCreating}
         canCreateChat={canCreateChat}
-        error={createError}
       />
       <ChatConversation
         title={activeChat?.title ?? null}

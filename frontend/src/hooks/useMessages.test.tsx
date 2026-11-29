@@ -11,17 +11,18 @@ import { useMessages } from './useMessages';
 vi.mock('../services/chatService', () => ({
   chatService: {
     listChats: vi.fn(),
-    createChat: vi.fn(),
+    startChat: vi.fn(),
     getChat: vi.fn(),
     sendMessage: vi.fn(),
   },
 }));
 
 const getMock = vi.mocked(chatService.getChat);
+const startMock = vi.mocked(chatService.startChat);
 const sendMock = vi.mocked(chatService.sendMessage);
 
-function createWrapper() {
-  const queryClient = new QueryClient({
+function createWrapper(queryClient?: QueryClient) {
+  const client = queryClient ?? new QueryClient({
     defaultOptions: {
       queries: { retry: false },
       mutations: { retry: false },
@@ -29,7 +30,7 @@ function createWrapper() {
   });
 
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={client}>
       <AuthProvider>{children}</AuthProvider>
     </QueryClientProvider>
   );
@@ -52,6 +53,7 @@ describe('useMessages', () => {
     window.localStorage.clear();
     saveSession({ token: 'token', userId: 1, username: 'alice' });
     getMock.mockReset();
+    startMock.mockReset();
     sendMock.mockReset();
   });
 
@@ -101,6 +103,39 @@ describe('useMessages', () => {
     expect(result.current.pendingContent).toBeNull();
     expect(result.current.waiting).toBe(false);
     expect(sendMock).toHaveBeenCalledWith(1, 'Bonjour');
+  });
+
+  it('cree le chat au premier message puis enregistre titre et messages en cache', async () => {
+    const firstChat = {
+      id: 5,
+      title: 'Titre genere',
+      createdAt: 1000,
+      messages: [userMessage, assistantMessage],
+    };
+    startMock.mockResolvedValue(firstChat);
+    const onChatCreated = vi.fn();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    const { result } = renderHook(() => useMessages(null, onChatCreated), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    expect(getMock).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.sendMessage('Bonjour');
+    });
+
+    await waitFor(() => expect(result.current.waiting).toBe(false));
+    expect(startMock).toHaveBeenCalledWith('Bonjour');
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(onChatCreated).toHaveBeenCalledWith(firstChat);
+    expect(queryClient.getQueryData(['chats', 1])).toEqual([
+      { id: 5, title: 'Titre genere', createdAt: 1000 },
+    ]);
+    expect(queryClient.getQueryData(['chats', 1, 5, 'messages'])).toEqual(firstChat);
   });
 
   it('expose l erreur de chargement', async () => {

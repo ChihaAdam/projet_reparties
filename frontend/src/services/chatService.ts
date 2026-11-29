@@ -31,7 +31,7 @@ async function request<T>(call: () => Promise<{ data: T }>): Promise<T> {
 
 export const chatService = {
   listChats: () => request(() => apiClient.get<Chat[]>('/api/chats')),
-  createChat: (title?: string) => request(() => apiClient.post<Chat>('/api/chats', { title })),
+  startChat: (content: string) => request(() => apiClient.post<ChatDetail>('/api/chats', { content })),
   getChat: (chatId: number) => request(() => apiClient.get<ChatDetail>(`/api/chats/${chatId}`)),
   sendMessage: (chatId: number, content: string) =>
     request(() => apiClient.post<Message>(`/api/chats/${chatId}/messages`, { content })),

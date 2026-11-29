@@ -64,6 +64,7 @@ services:
       NIM_MODEL: ${NIM_MODEL:-meta/llama-3.1-8b-instruct}
       NIM_BASE_URL: ${NIM_BASE_URL:-https://integrate.api.nvidia.com/v1}
       SYSTEM_PROMPT: ${SYSTEM_PROMPT:-Tu es un assistant concis et utile.}
+      TITLE_PROMPT: ${TITLE_PROMPT:-Écris un titre court et descriptif pour une conversation dont voici le premier message. Réponds uniquement par le titre, dans la langue du message, sans guillemets ni ponctuation finale.}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
       CORBA_HOST: 0.0.0.0
       CORBA_PORT: ${CORBA_PORT:-2809}

@@ -37,17 +37,6 @@ public final class CorbaModelClient implements ModelClient {
     }
 
     @Override
-    public ChatResponse createChat(long userId, String title) {
-        try {
-            return toChatResponse(remoteService().create_chat(userId, b64Encode(title)));
-        } catch (ModelException exception) {
-            throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
-        } catch (org.omg.CORBA.SystemException exception) {
-            throw unavailable("createChat", exception);
-        }
-    }
-
-    @Override
     public List<ChatResponse> listChats(long userId) {
         try {
             ChatData[] chats = remoteService().list_chats(userId);
@@ -66,18 +55,22 @@ public final class CorbaModelClient implements ModelClient {
     @Override
     public ChatDetailResponse getChat(long userId, long chatId) {
         try {
-            ChatDetail detail = remoteService().get_chat(userId, chatId);
-            List<MessageResponse> messages = new ArrayList<MessageResponse>();
-            if (detail.messages != null) {
-                for (MessageData message : detail.messages) {
-                    messages.add(toMessageResponse(message));
-                }
-            }
-            return new ChatDetailResponse(detail.chat.id, b64Decode(detail.chat.title), detail.chat.created_at, messages);
+            return toChatDetail(remoteService().get_chat(userId, chatId));
         } catch (ModelException exception) {
             throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
         } catch (org.omg.CORBA.SystemException exception) {
             throw unavailable("getChat", exception);
+        }
+    }
+
+    @Override
+    public ChatDetailResponse sendFirstMessage(long userId, String content) {
+        try {
+            return toChatDetail(remoteService().send_first_message(userId, b64Encode(content)));
+        } catch (ModelException exception) {
+            throw ErrorCodes.model(decodeError(exception.code), decodeError(exception.message));
+        } catch (org.omg.CORBA.SystemException exception) {
+            throw unavailable("sendFirstMessage", exception);
         }
     }
 
@@ -124,6 +117,17 @@ public final class CorbaModelClient implements ModelClient {
 
     private ChatResponse toChatResponse(ChatData chat) {
         return new ChatResponse(chat.id, b64Decode(chat.title), chat.created_at);
+    }
+
+    private ChatDetailResponse toChatDetail(ChatDetail detail) {
+        List<MessageResponse> messages = new ArrayList<MessageResponse>();
+        if (detail.messages != null) {
+            for (MessageData message : detail.messages) {
+                messages.add(toMessageResponse(message));
+            }
+        }
+        return new ChatDetailResponse(
+                detail.chat.id, b64Decode(detail.chat.title), detail.chat.created_at, messages);
     }
 
     private MessageResponse toMessageResponse(MessageData message) {

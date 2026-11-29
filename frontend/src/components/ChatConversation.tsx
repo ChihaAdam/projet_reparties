@@ -44,7 +44,7 @@ export function ChatConversation({
               Votre assistant de conversation
             </span>
             <p className="text-lg font-bold tracking-tight">
-              {title ? 'Aucun message pour le moment.' : 'Sélectionnez un chat ou créez-en un nouveau.'}
+              {title ? 'Aucun message pour le moment.' : 'Envoyez votre premier message pour créer la conversation.'}
             </p>
             <p className="max-w-md text-sm leading-relaxed text-muted dark:text-cream/70">
               Posez vos questions, explorez vos idées et retrouvez vos échanges au même endroit.
@@ -67,7 +67,7 @@ export function ChatConversation({
         )}
       </div>
 
-      <MessageComposer onSubmit={onSubmit} disabled={title === null || waiting} />
+      <MessageComposer onSubmit={onSubmit} disabled={waiting} />
     </section>
   );
 }

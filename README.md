@@ -218,10 +218,11 @@ Scénario de vérification manuelle après le lancement complet :
 1. `GET http://localhost:8080/api/chats` sans en-tête → **401** `INVALID_TOKEN` (le filtre JWT protège bien la route).
 2. `POST /api/auth/register` avec un nouvel email → **201** et un token ; vérifier la ligne dans `"user"` via `docker compose -f database/docker-compose.yml exec postgres psql -U chat_user -d chat_llm -c 'SELECT id, username, email FROM "user";'` (le mot `user` est réservé, d'où les guillemets).
 3. `POST /api/auth/login` avec le même email et un mauvais mot de passe → **401** `INVALID_CREDENTIALS`.
-4. `POST /api/chats` puis `GET /api/chats` avec le token → le chat créé apparaît.
-5. `GET /api/chats/{id}` avec un autre utilisateur → **403** `FORBIDDEN`.
-6. `POST /api/chats/{id}/messages` → **201** avec un message `assistant` ; `GET /api/chats/{id}` contient alors les messages `user` et `assistant`, mais aucun message `system`.
-7. Dans le navigateur, l'envoi d'un message affiche « waiting... » puis la réponse, sans spinner ni streaming.
+4. `GET /api/chats` avec le token avant tout envoi → aucun chat n'est créé par le bouton « Nouveau chat » du frontend.
+5. `POST /api/chats` avec `{ "content": "Bonjour" }` → **201** avec un chat dont le `title` est généré depuis le premier message et les messages `user`/`assistant` ; `GET /api/chats` liste alors ce chat.
+6. `GET /api/chats/{id}` avec un autre utilisateur → **403** `FORBIDDEN`.
+7. `POST /api/chats/{id}/messages` → **201** avec un message `assistant` ; `GET /api/chats/{id}` contient alors les messages, mais aucun message `system`.
+8. Dans le navigateur, « Nouveau chat » ouvre une conversation vide sans ligne en base ; l'envoi du premier message affiche « waiting... », puis redirige vers le chat enregistré avec son titre généré.
 
 ## Dépannage
 

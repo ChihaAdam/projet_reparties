@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
@@ -11,14 +11,13 @@ import { useChats } from './useChats';
 vi.mock('../services/chatService', () => ({
   chatService: {
     listChats: vi.fn(),
-    createChat: vi.fn(),
+    startChat: vi.fn(),
     getChat: vi.fn(),
     sendMessage: vi.fn(),
   },
 }));
 
 const listMock = vi.mocked(chatService.listChats);
-const createMock = vi.mocked(chatService.createChat);
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -36,14 +35,12 @@ function createWrapper() {
 }
 
 const existingChat = { id: 1, title: 'Nouveau chat', createdAt: 1000 };
-const createdChat = { id: 2, title: 'Mon chat', createdAt: 2000 };
 
 describe('useChats', () => {
   beforeEach(() => {
     window.localStorage.clear();
     saveSession({ token: 'token', userId: 1, username: 'alice' });
     listMock.mockReset();
-    createMock.mockReset();
   });
 
   it('charge la liste des chats', async () => {
@@ -52,34 +49,14 @@ describe('useChats', () => {
     const { result } = renderHook(() => useChats(), { wrapper: createWrapper() });
 
     await waitFor(() => expect(result.current.chats).toEqual([existingChat]));
+    expect(listMock).toHaveBeenCalledTimes(1);
   });
 
-  it('ajoute le chat cree a la fin de la liste', async () => {
-    listMock.mockResolvedValue([existingChat]);
-    createMock.mockResolvedValue(createdChat);
+  it('expose l erreur de chargement', async () => {
+    const error = new ApiError('INTERNAL_ERROR', 'Service indisponible');
+    listMock.mockRejectedValue(error);
 
     const { result } = renderHook(() => useChats(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.chats).toEqual([existingChat]));
-
-    await act(async () => {
-      await result.current.createChat('Mon chat');
-    });
-
-    expect(createMock).toHaveBeenCalledWith('Mon chat');
-    await waitFor(() => expect(result.current.chats).toEqual([existingChat, createdChat]));
-  });
-
-  it('expose l erreur de creation', async () => {
-    const error = new ApiError('VALIDATION_ERROR', 'Vérifiez les champs saisis');
-    listMock.mockResolvedValue([]);
-    createMock.mockRejectedValue(error);
-
-    const { result } = renderHook(() => useChats(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.chats).toEqual([]));
-
-    await act(async () => {
-      await expect(result.current.createChat()).rejects.toBe(error);
-    });
 
     await waitFor(() => expect(result.current.error).toBe(error));
   });

@@ -89,6 +89,16 @@ class GatewayHttpTest {
     }
 
     @Test
+    void premierMessageCreeLeChatAvecUnTitreGenere() throws IOException {
+        HttpResult result = request("POST", "/api/chats", "{\"content\":\"Bonjour\"}",
+                Collections.singletonMap("Authorization", "Bearer valid-token"));
+
+        assertEquals(201, result.status);
+        assertTrue(result.body.contains("\"title\":\"Titre généré\""), result.body);
+        assertTrue(result.body.contains("\"author\":\"assistant\""), result.body);
+    }
+
+    @Test
     void envoiDeMessageRenvoieLaReponseDuModele() throws IOException {
         HttpResult result = request("POST", "/api/chats/12/messages", "{\"content\":\"Bonjour\"}",
                 Collections.singletonMap("Authorization", "Bearer valid-token"));

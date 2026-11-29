@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { chatService } from '../services/chatService';
+import { chatService, type Chat, type ChatDetail } from '../services/chatService';
 import { useAuth } from './useAuth';
+import { chatsQueryKey } from './useChats';
 
 type SendInput = {
-  chatId: number;
+  chatId: number | null;
   content: string;
+  onChatCreated?: (chat: ChatDetail) => void;
 };
 
 export function messagesQueryKey(userId: number, chatId: number) {
   return ['chats', userId, chatId, 'messages'] as const;
 }
 
-export function useMessages(chatId: number | null) {
+export function useMessages(
+  chatId: number | null,
+  onChatCreated?: (chat: ChatDetail) => void,
+) {
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const [pendingContent, setPendingContent] = useState<string | null>(null);
@@ -27,10 +32,31 @@ export function useMessages(chatId: number | null) {
   });
 
   const sendMutation = useMutation({
-    mutationFn: ({ chatId, content }: SendInput) => chatService.sendMessage(chatId, content),
+    mutationFn: async ({ chatId, content }: SendInput): Promise<ChatDetail | null> => {
+      if (chatId === null) {
+        return chatService.startChat(content);
+      }
+      await chatService.sendMessage(chatId, content);
+      return null;
+    },
     onMutate: ({ content }) => setPendingContent(content),
-    onSuccess: (_message, { chatId }) => {
-      queryClient.invalidateQueries({ queryKey: messagesQueryKey(session?.userId ?? 0, chatId) });
+    onSuccess: (detail, { chatId, onChatCreated }) => {
+      const userId = session?.userId ?? 0;
+      if (chatId !== null) {
+        queryClient.invalidateQueries({ queryKey: messagesQueryKey(userId, chatId) });
+        return;
+      }
+      if (detail === null) {
+        return;
+      }
+      const chat: Chat = { id: detail.id, title: detail.title, createdAt: detail.createdAt };
+      queryClient.setQueryData<Chat[]>(chatsQueryKey(userId), (current) => [
+        ...(current ?? []),
+        chat,
+      ]);
+      queryClient.invalidateQueries({ queryKey: chatsQueryKey(userId) });
+      queryClient.setQueryData(messagesQueryKey(userId, detail.id), detail);
+      onChatCreated?.(detail);
     },
     onSettled: () => setPendingContent(null),
   });
@@ -46,9 +72,7 @@ export function useMessages(chatId: number | null) {
     waiting: sendMutation.isPending,
     error: messagesQuery.error ?? sendMutation.error,
     sendMessage: (content: string) => {
-      if (chatId !== null) {
-        sendMutation.mutate({ chatId, content });
-      }
+      sendMutation.mutate({ chatId, content, onChatCreated });
     },
   };
 }

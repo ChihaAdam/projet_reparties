@@ -31,7 +31,9 @@ def main() -> None:
         base_url=config.nim_base_url,
         timeout_seconds=config.llm_timeout_seconds,
     )
-    service = ChatService(repository, llm_client, config.system_prompt)
+    service = ChatService(
+        repository, llm_client, config.system_prompt, config.title_prompt
+    )
 
     orb_arguments = [
         sys.argv[0],

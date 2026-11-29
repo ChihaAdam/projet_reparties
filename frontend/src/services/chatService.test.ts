@@ -28,11 +28,12 @@ describe('chatService', () => {
     expect(getMock).toHaveBeenCalledWith('/api/chats');
   });
 
-  it('cree un chat avec le titre fourni', async () => {
-    postMock.mockResolvedValue({ data: { ...chat, title: 'Mon chat' } });
+  it('cree un chat avec le premier message et le titre genere', async () => {
+    const detail = { ...chat, title: 'Titre genere', messages: [message] };
+    postMock.mockResolvedValue({ data: detail });
 
-    expect(await chatService.createChat('Mon chat')).toEqual({ ...chat, title: 'Mon chat' });
-    expect(postMock).toHaveBeenCalledWith('/api/chats', { title: 'Mon chat' });
+    expect(await chatService.startChat('Bonjour')).toEqual(detail);
+    expect(postMock).toHaveBeenCalledWith('/api/chats', { content: 'Bonjour' });
   });
 
   it('recupere le detail et les messages d un chat', async () => {
